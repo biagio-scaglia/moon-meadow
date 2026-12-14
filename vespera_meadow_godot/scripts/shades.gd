@@ -4,7 +4,17 @@ extends Node3D
 # Il loro tocco toglie una luna; a zero si torna alla radura. Il tè le restituisce tutte.
 
 const Shade = preload("res://scripts/shade.gd")
+const Monster = preload("res://scripts/monster.gd")
+const Collisions = preload("res://scripts/collisions.gd")
 const HOMES := [Vector2(-15.5, -3.0), Vector2(-24.0, 9.0), Vector2(20.5, 13.0)]
+# I mostri della notte (monster.gd) e dove vivono: un teschio alato sul camposanto,
+# funghetti nel bosco a ovest, il Re Fungo tra le rovine
+const MONSTERS := [
+	["teschio", Vector2(23.5, 16.5)],
+	["funghetto", Vector2(-27.0, 3.0)],
+	["funghetto", Vector2(-23.5, 13.5)],
+	["re_fungo", Vector2(-21.5, -8.5)],
+]
 const MAX_MOONS := 3
 const RETURN_TIME := 45.0
 const TOUCH := 0.85
@@ -29,6 +39,13 @@ func setup(main_node: Node3D) -> void:
 		add_child(shade)
 		shade.setup(at, Callable(main, "terrain_height"))
 		shades.append(shade)
+		gone.append(0.0)
+	for entry: Array in MONSTERS:
+		var monster: Node3D = Monster.new()
+		monster.configure(entry[0])
+		add_child(monster)
+		monster.setup(entry[1], Callable(main, "terrain_height"))
+		shades.append(monster)
 		gone.append(0.0)
 	_build_hud()
 
@@ -78,6 +95,11 @@ func _physics_process(delta: float) -> void:
 	var target: CharacterBody3D = main.controlled()
 	for i in range(shades.size()):
 		var shade := shades[i]
+		if shade.dying > 0.0:
+			shade.update_dying(delta)
+			shade.visible = active and shade.dying > 0.0
+			Collisions.set_solid(shade.solid, false)   # chi muore non blocca più il passo
+			continue
 		if gone[i] > 0.0:
 			gone[i] -= delta
 			# ricompare solo quando nessuno è vicino alla sua tana
@@ -86,12 +108,15 @@ func _physics_process(delta: float) -> void:
 			elif gone[i] <= 0.0:
 				shade.reset()
 		shade.visible = active and gone[i] <= 0.0
+		Collisions.set_solid(shade.solid, shade.visible)
 		if not shade.visible or fainting:
 			continue
 		shade.update(delta, target.global_position, target.cutscene_locked)
 		if shade.chasing and not seen:
 			seen = true
-			if target == player:
+			if shade.has_method("display_name"):
+				_say("%s ti ha notato! Spada o incantesimi lo abbattono." % shade.display_name())
+			elif target == player:
 				_say("Un'Ombra ti ha vista. Il cerchio magico (F) la disperde; oppure corri.")
 			else:
 				_say("Un'Ombra! Due colpi di spada la sciolgono; la parata (tasto destro) la respinge.")
@@ -106,7 +131,7 @@ func strike(origin: Vector3, forward: Vector3, reach: float, arc: float, amount:
 	var hits: Array[Vector3] = []
 	for i in range(shades.size()):
 		var shade := shades[i]
-		if not shade.visible or gone[i] > 0.0:
+		if not shade.visible or gone[i] > 0.0 or shade.dying > 0.0:
 			continue
 		var to: Vector3 = shade.center() - origin
 		var flat := Vector2(to.x, to.z)
@@ -125,7 +150,7 @@ func nearest(from: Vector3, dir: Vector3, max_dist: float, max_angle: float) -> 
 	var best_dist := max_dist
 	for i in range(shades.size()):
 		var shade := shades[i]
-		if not shade.visible or gone[i] > 0.0:
+		if not shade.visible or gone[i] > 0.0 or shade.dying > 0.0:
 			continue
 		var flat := Vector2(shade.global_position.x - from.x, shade.global_position.z - from.z)
 		if flat.length() < best_dist and absf(rad_to_deg(Vector2(dir.x, dir.z).angle_to(flat))) < max_angle:
@@ -139,9 +164,12 @@ func _damage(index: int, dir: Vector3, amount: int) -> void:
 	shade.hit(dir, amount)
 	if shade.health <= 0:
 		gone[index] = RETURN_TIME
-		shade.visible = false
 		player._play_tone_sweep(900.0, 110.0, 0.3, 0.34)
-		_say("L'Ombra si disfa in polvere di stelle.")
+		if shade.has_method("display_name"):
+			_say("%s cade e svanisce." % shade.display_name())   # resta visibile finché recita la morte
+		else:
+			shade.visible = false
+			_say("L'Ombra si disfa in polvere di stelle.")
 
 
 # Controlla il tratto percorso da ogni dardo, così colpisce anche un'ombra vicinissima
@@ -181,6 +209,8 @@ func _hurt(shade: Node3D, target: CharacterBody3D) -> void:
 		immune = 0.5
 		target.on_block()
 		return
+	if shade.has_method("attack"):
+		shade.attack()
 	if target == player:
 		main.get_node("Interactions")._end_view()
 		player.stand_up()

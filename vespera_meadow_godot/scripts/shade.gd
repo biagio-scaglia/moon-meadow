@@ -3,6 +3,7 @@ extends Node3D
 # colpi, lune e ricomparsa stanno in shades.gd.
 
 const Layout = preload("res://scripts/map_layout.gd")
+const Collisions = preload("res://scripts/collisions.gd")
 
 const SIGHT := 9.0          # quanto lontano ti vede
 const LOSE := 14.0          # oltre questa distanza rinuncia
@@ -11,6 +12,15 @@ const DRIFT_SPEED := 0.7
 const HEALTH := 2
 # Dove le ombre non entrano: santuario, punto di partenza e belvedere
 const SAFE := [[Layout.SANCTUARY, 8.0], [Vector2.ZERO, 6.0], [Layout.LOOKOUT, 5.0]]
+
+# valori di questa creatura: i mostri (monster.gd) li cambiano
+var sight: float = SIGHT
+var chase_speed: float = CHASE_SPEED
+var max_health: int = HEALTH
+var dying: float = 0.0       # i mostri recitano la morte prima di sparire
+var body_size := Vector3(0.7, 1.7, 0.7)   # il corpo solido (collisions.gd)
+var body_lift: float = 0.0
+var solid: AnimatableBody3D = null
 
 var home := Vector2.ZERO
 var health: int = HEALTH
@@ -31,11 +41,13 @@ func setup(at: Vector2, terrain_fn: Callable) -> void:
 	ground_fn = terrain_fn
 	time = at.x * 3.7
 	_build()
+	solid = Collisions.add_body(self, body_size, body_lift)
 	reset()
 
 
 func reset() -> void:
-	health = HEALTH
+	health = max_health
+	dying = 0.0
 	chasing = false
 	rest = 0.0
 	push = Vector2.ZERO
@@ -58,7 +70,6 @@ func update(delta: float, target: Vector3, target_hidden: bool) -> void:
 	time += delta
 	rest = maxf(0.0, rest - delta)
 	flash = maxf(0.0, flash - delta)
-	cloth.emission_energy_multiplier = 1.0 + flash * 22.0
 
 	var here := Vector2(position.x, position.z)
 	var prey := Vector2(target.x, target.z)
@@ -66,18 +77,20 @@ func update(delta: float, target: Vector3, target_hidden: bool) -> void:
 	var safe := target_hidden or _is_safe(prey)
 	if chasing:
 		chasing = not safe and dist < LOSE
-	elif not safe and dist < SIGHT:
+	elif not safe and dist < sight:
 		chasing = true
 
 	var goal := prey
-	var speed := CHASE_SPEED
+	var speed := chase_speed
 	if not chasing:
 		goal = home + Vector2(cos(time * 0.35), sin(time * 0.47)) * 2.4
-		speed = DRIFT_SPEED if here.distance_to(home) < 4.0 else CHASE_SPEED
+		speed = DRIFT_SPEED if here.distance_to(home) < 4.0 else chase_speed
 	var step := Vector2.ZERO
 	if rest <= 0.0 and here.distance_to(goal) > 0.15:
 		step = (goal - here).normalized() * speed
-	here += (step + push) * delta
+	# si muove scivolando lungo alberi, rocce e muri invece di attraversarli
+	here = Collisions.slide(self, here, here + (step + push) * delta, minf(body_size.x, body_size.z) * 0.45,
+			body_lift + 0.5, [solid.get_rid()])
 	push = push.lerp(Vector2.ZERO, minf(1.0, delta * 6.0))
 	for zone: Array in SAFE:
 		var c: Vector2 = zone[0]
@@ -89,8 +102,12 @@ func update(delta: float, target: Vector3, target_hidden: bool) -> void:
 	var look := (prey - here) if chasing else step
 	if look.length() > 0.05:
 		rotation.y = lerp_angle(rotation.y, atan2(look.x, look.y), minf(1.0, delta * 5.0))
+	_animate(delta, step)
 
-	# Fluttua, si inclina mentre insegue e apre le mani
+
+# L'aspetto in movimento: l'Ombra fluttua, si inclina mentre insegue e apre le mani
+func _animate(delta: float, _step: Vector2) -> void:
+	cloth.emission_energy_multiplier = 1.0 + flash * 22.0
 	body.position.y = 0.22 + sin(time * 2.1) * 0.09
 	body.rotation.x = lerpf(body.rotation.x, 0.22 if chasing else 0.04, minf(1.0, delta * 4.0))
 	hem.scale = Vector3(1.0 + sin(time * 3.3) * 0.06, 1.0, 1.0 + cos(time * 2.9) * 0.06)
