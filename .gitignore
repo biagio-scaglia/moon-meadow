@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Godot
+vespera_meadow_godot/.godot/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.claude/
+
+# Copie di sicurezza locali
+backup_prima_*/
+
+# Pacchetti di terze parti senza licenza di ridistribuzione inclusa:
+# scaricali a parte (vedi README, "Asset esterni")
+vespera_meadow_godot/assets/psx_forest/
+vespera_meadow_godot/assets/psx_sky/
