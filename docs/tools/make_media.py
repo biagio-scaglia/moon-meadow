@@ -52,6 +52,7 @@ def main() -> None:
         gif(frames, "intro", (480, 270), colors=96)
         gif(frames, "magia", (480, 270), colors=220)
         gif(frames, "anim", (960, 440))
+        gif(frames, "cavaliere", (960, 440))
         map_image(frames / "mappa_raw.png")
     for f in sorted(MEDIA.iterdir()):
         print(f"{f.name}: {f.stat().st_size / 1024:.0f} KB")

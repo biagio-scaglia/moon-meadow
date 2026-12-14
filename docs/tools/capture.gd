@@ -69,9 +69,9 @@ func _run() -> void:
 	await _frames(30)
 	for i in range(54):
 		if i == 6:
-			p._begin_summon()
+			p.magic._begin_summon()
 		if i == 24:
-			p._release_spell()
+			p.magic._release_spell()
 		await process_frame
 		_shot(root.get_texture().get_image(), "magia", i)
 
@@ -138,4 +138,29 @@ func _run() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		_shot(studio.get_texture().get_image(), "anim", i)
+
+	# 5. Lo stesso per il cavaliere: corsa, combo, salto e giuramento
+	for ap in players:
+		ap.get_parent().queue_free()
+	var ksets := [["Run", 6], ["Attack3", 1], ["Jump", 1], ["Kneel", 1]]
+	var kplayers: Array[AnimationPlayer] = []
+	for k in range(ksets.size()):
+		var inst: Node3D = load("res://assets/cavaliere_ps1.glb").instantiate()
+		inst.position.x = (k - 1.5) * 1.15
+		inst.position.y = -0.12
+		inst.scale = Vector3.ONE * 0.92
+		inst.rotation.y = -0.6
+		studio.add_child(inst)
+		var ap: AnimationPlayer = inst.find_children("*", "AnimationPlayer", true, false)[0]
+		ap.play(ksets[k][0])
+		ap.pause()
+		kplayers.append(ap)
+	await _frames(10)
+	for i in range(66):
+		for k in range(ksets.size()):
+			var length: float = kplayers[k].get_animation(ksets[k][0]).length
+			kplayers[k].seek(fposmod(float(i * ksets[k][1]) / 66.0, 1.0) * length, true)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		_shot(studio.get_texture().get_image(), "cavaliere", i)
 	quit()

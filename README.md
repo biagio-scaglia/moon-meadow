@@ -2,15 +2,43 @@
 
 # 🌙 Vespera — Distesa Lunare
 
-**Una strega studiosa, una radura sotto la luna e tanta nostalgia PS1.**
+**Una strega studiosa, il suo cavaliere, una radura sotto la luna e tanta nostalgia PS1.**
 
 ![Godot](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)
 ![Stile](https://img.shields.io/badge/stile-PSX%20426x240-6b4fa0)
 ![Renderer](https://img.shields.io/badge/renderer-GL%20Compatibility-2f6f5e)
 
-<img src="docs/media/intro.gif" alt="Lady Vespera saluta davanti al santuario del tè" width="720">
+<img src="docs/media/intro.gif" alt="Lady Vespera saluta davanti al santuario del tè, accanto al Cavaliere del Sole" width="720">
 
 </div>
+
+## 🎬 La cutscene iniziale
+
+Si apre sulla luna, scende sulla radura e mette in scena il giuramento: il cavaliere s'inginocchia, Vespera gli risponde. Dialoghi nella finestra blu dei JRPG PS1, testo lettera per lettera e bande nere. `Spazio` o `Invio` la saltano.
+
+<table>
+<tr>
+<td><img src="docs/media/screens/cutscene_titolo.png" alt="Titolo Vespera sopra il santuario sotto la luna"></td>
+<td><img src="docs/media/screens/cutscene_luna.png" alt="Vespera: Anche stanotte la luna veglia sulla radura"></td>
+</tr>
+<tr>
+<td><img src="docs/media/screens/cutscene_giuramento.png" alt="Il cavaliere giura fedeltà a Lady Vespera"></td>
+<td><img src="docs/media/screens/cutscene_inchino.png" alt="Vespera risponde al giuramento davanti alla luna"></td>
+</tr>
+</table>
+
+## 🌿 La radura
+
+<div align="center">
+<img src="docs/media/screens/vespera.png" alt="Vespera sul sentiero verso il santuario, con il cavaliere accanto" width="720">
+</div>
+
+<table>
+<tr>
+<td><img src="docs/media/screens/radura.png" alt="La radura dall'alto: santuario, sentieri e bosco"></td>
+<td><img src="docs/media/screens/belvedere.png" alt="Vespera e il cavaliere al belvedere di notte"></td>
+</tr>
+</table>
 
 ## ✨ Si muove
 
@@ -37,6 +65,7 @@ Tieni premuto **F** (o il tasto destro) per aprire il cerchio magico, rilascia p
 | `Spazio` | Salta (o salta l'intro) |
 | `F` / tasto destro | Cerchio magico |
 | Mouse | Guarda intorno |
+| `Tab` | Passa al cavaliere e ritorna |
 | `T` | Giorno / notte |
 | `M` | Musica sì / no |
 | `E` | Interagisci |
@@ -51,7 +80,51 @@ Avvicinati e premi **E**: il tè del santuario, il cristallo delle rovine, la pa
 
 ## 👻 Ombre Erranti
 
+<div align="center">
+<img src="docs/media/screens/camposanto.png" alt="Il camposanto di notte con un'Ombra Errante e uno scheletro" width="640">
+</div>
+
+
 Di notte tre spettri incappucciati vagano vicino alle rovine, nel bosco a ovest e nel camposanto. Se ti vedono ti inseguono: **due incantesimi** (`F`) li disperdono, oppure corri. Il loro tocco ti toglie una delle **tre lune**; finite quelle, ti risvegli nella radura. Il tè le restituisce, il santuario e il belvedere sono luoghi sicuri, e di giorno le Ombre spariscono.
+
+## 🍄 Mostri della notte
+
+Insieme alle Ombre, di notte escono anche:
+- **Teschio Alato** sul camposanto: vola e attacca a testate (2 colpi);
+- **Funghetti** nel bosco a ovest: lenti, cadono con un colpo;
+- **Re Fungo** tra le rovine: grosso e resistente (5 colpi), tira pugni.
+
+Si combattono come le Ombre, con la spada o con gli incantesimi. Quando muoiono recitano la morte e dopo 45 secondi ricompaiono. Il loro tocco toglie una luna.
+
+<table>
+<tr>
+<td><img src="docs/media/screens/mostro_teschio.png" alt="Il Teschio Alato nel camposanto"></td>
+<td><img src="docs/media/screens/mostro_funghetto.png" alt="Un Funghetto nel bosco"></td>
+<td><img src="docs/media/screens/mostro_re_fungo.png" alt="Il Re Fungo tra le rovine"></td>
+</tr>
+<tr align="center"><td>Teschio Alato</td><td>Funghetto</td><td>Re Fungo</td></tr>
+</table>
+
+## 🦌 Animali
+
+Nella radura vivono due cervi, un cervo reale, due volpi e il cavallo bianco del cavaliere, accanto al punto di partenza. Pascolano, girano attorno alla loro tana e scappano se ti avvicini, al galoppo; il cavallo invece resta. Di notte nella foresta a sud-ovest compaiono due lupi. Le zampe si muovono davvero: il passo è in diagonale, la fuga al galoppo.
+
+<table>
+<tr>
+<td><img src="docs/media/screens/cervo.png" alt="Un cervo nella radura"></td>
+<td><img src="docs/media/screens/cervo_reale.png" alt="Il cervo reale"></td>
+</tr>
+<tr>
+<td><img src="docs/media/screens/volpe.png" alt="Una volpe sul sentiero"></td>
+<td><img src="docs/media/screens/cavallo.png" alt="Il cavallo bianco del cavaliere"></td>
+</tr>
+</table>
+
+## 🧱 Collisioni
+
+Tutto ciò che è solido si comporta da solido:
+- **eroi e creature:** Vespera e il cavaliere non attraversano mostri, Ombre e animali; le creature scivolano lungo alberi, rocce e muri invece di passarci dentro;
+- **oggetti nuovi:** dopo che il mondo è costruito, [`collisions.gd`](vespera_meadow_godot/scripts/collisions.gd) dà una collisione a ogni oggetto alto che ne è ancora senza. Salta erba, chiome, gruppi di oggetti uniti e tutto ciò che sta sopra un sentiero, così non nascono muri invisibili.
 
 ## ⚔️ Il Cavaliere del Sole
 
@@ -65,7 +138,18 @@ Il cavaliere di Vespera aspetta al suo fianco nella radura: premi **Tab** per gu
 | `Shift` | corsa |
 | `V` | giuramento in ginocchio; se Vespera è vicina, lei ricambia l'inchino |
 
-![Il cavaliere in gioco](renders/cavaliere_in_gioco.png)
+<div align="center">
+<img src="docs/media/screens/cavaliere.png" alt="Il Cavaliere del Sole sul sentiero del santuario" width="720">
+</div>
+
+<table>
+<tr>
+<td><img src="docs/media/screens/combattimento.png" alt="Il cavaliere colpisce un mostro con la spada"></td>
+<td><img src="renders/cavaliere_viste.png" alt="Il cavaliere da sei angolazioni"></td>
+</tr>
+</table>
+
+Modello, rig e 15 animazioni sono generati da [`build_knight.py`](generators/build_knight.py), con texture dipinte e colori opposti a quelli di Vespera: lei è la luna, lui il sole.
 
 ## 🎼 Colonna sonora
 
@@ -95,10 +179,10 @@ Apri `vespera_meadow_godot/project.godot` con Godot 4.7 e premi **F5**.
 
 ```text
 3d/
-├── generators/              # Python: mesh, rig (35 ossa), 14 animazioni, atlas
+├── generators/              # Python: Vespera e il cavaliere (mesh, rig, animazioni, texture dipinte)
 ├── exports/                 # GLB / OBJ / texture generati
-├── web/                     # Viewer Three.js e reel 9:16
-├── renders/                 # Video e PNG renderizzati
+├── web/                     # Viewer Three.js del modello
+├── renders/                 # Viste dei modelli e scene renderizzate
 ├── docs/                    # Immagini di questo README e script per rigenerarle
 └── vespera_meadow_godot/    # Il gioco
 ```
@@ -108,6 +192,13 @@ Apri `vespera_meadow_godot/project.godot` con Godot 4.7 e premi **F5**.
 ```powershell
 python generators/build_vespera.py
 copy exports\vespera_ps1.glb vespera_meadow_godot\assets\vespera_ps1.glb
+```
+
+**Rigenerare il cavaliere** (serve `numpy`):
+
+```powershell
+python generators/build_knight.py
+copy exports\cavaliere_ps1.glb vespera_meadow_godot\assets\cavaliere_ps1.glb
 ```
 
 **Rigenerare la musica** (serve `numpy`):
@@ -122,7 +213,7 @@ python generators/build_ost.py
 python docs/tools/make_media.py "C:\percorso\Godot_v4.7.2-stable_win64.exe"
 ```
 
-**Viewer web:** `python -m http.server 8000`, poi `http://localhost:8000/web/preview.html` (anche `pfp.html` e `reel.html`).
+**Viewer web:** `python -m http.server 8000`, poi `http://localhost:8000/web/preview.html`.
 
 Gli errori già incontrati, da non ripetere, sono in [GOTCHA.md](GOTCHA.md).
 
@@ -132,3 +223,5 @@ Gli errori già incontrati, da non ripetere, sono in [GOTCHA.md](GOTCHA.md).
 - **PSX Forest Asset Collection** di StarkCrafts (alberi, rocce, fiori, terreno) e i due cieli HDR `PSX_NIGHTSKY.hdr` / `DAYSKY.hdr`: **non sono nel repository** perché il pacchetto non include una licenza di ridistribuzione. Scaricali dalla pagina di StarkCrafts e mettili in `vespera_meadow_godot/assets/psx_forest/` e `vespera_meadow_godot/assets/psx_sky/` prima di aprire il progetto.
 - **[KayKit Halloween Bits](https://kaylousberg.itch.io/halloween-bits)** di Kay Lousberg, CC0 (camposanto, zucche, candele).
 - **Font** Cinzel, Cinzel Decorative e Alegreya, licenza SIL OFL (testi in [`assets/fonts`](vespera_meadow_godot/assets/fonts)).
+- **Decorazioni esterne** (cespugli, rocce, scheletri) in `vespera_meadow_godot/assets/esterni/`: **non sono nel repository** perché i pacchetti non includono una licenza. Il gioco parte anche senza: semplicemente non li mette.
+- **[Ultimate Monsters](https://quaternius.com)** e **animali low-poly** di Quaternius, CC0 (mostri in `assets/monsters`, animali in `assets/animals`). I pacchetti completi scaricati restano in `_asset_sorgenti/`, fuori dal repository.
