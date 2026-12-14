@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lady Vespera — PS1 Character Viewer</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #100d17;
+      color: #e6e3f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow: hidden; height: 100vh; width: 100vw;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
+    .panel {
+      position: fixed; background: rgba(16, 13, 24, 0.9); border: 1px solid #4c4366;
+      padding: 10px 12px; font-size: 11px; line-height: 1.5; backdrop-filter: blur(4px);
+    }
+    .hud { top: 14px; left: 14px; max-width: 300px; }
+    .hud h1 { font-size: 14px; color: #d8d3f2; letter-spacing: 0.5px; }
+    .hud .sub { color: #9c95b8; margin-bottom: 6px; }
+    .stats { color: #b8b3cc; border-top: 1px solid #352e4a; padding-top: 6px; }
+    .side { top: 14px; right: 14px; width: 262px; max-height: calc(100vh - 28px); overflow-y: auto; }
+    .side h2 { font-size: 12px; color: #d8d3f2; margin: 2px 0 6px; }
+    .label { color: #9c95b8; margin: 8px 0 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .row2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .controls { bottom: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100vw - 310px); padding: 8px; }
+    button, select {
+      background: #1f1a2c; color: #ddd8f0; border: 1px solid #534970;
+      padding: 5px 7px; font-family: inherit; font-size: 11px; cursor: pointer;
+    }
+    select { width: 100%; }
+    button:hover { background: #2e2742; border-color: #8a7eb5; }
+    button.active { background: #463a66; border-color: #c2b8eb; color: #fff; }
+    .slider { display: grid; grid-template-columns: 14px 1fr 38px; align-items: center; gap: 6px; margin: 3px 0; }
+    .slider input { width: 100%; accent-color: #9b82d6; }
+    .slider span:last-child { text-align: right; color: #c9c2e6; }
+    .hint { color: #8d86a8; font-size: 10px; margin-top: 6px; }
+    #pose-box.disabled { opacity: 0.45; pointer-events: none; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="panel hud" id="hud">
+    <h1>LADY VESPERA</h1>
+    <div class="sub">Strega studiosa &bull; stile PS1 &bull; rig completo</div>
+    <div class="stats" id="stats">Caricamento vespera_ps1.glb...</div>
+  </div>
+
+  <div class="panel side" id="side">
+    <h2>Animazione</h2>
+    <div class="row">
+      <button data-clip="Idle">Idle</button>
+      <button data-clip="Walk">Cammina</button>
+      <button data-clip="Talk">Parla</button>
+      <button data-clip="Wave">Saluta</button>
+    </div>
+    <div class="row2" style="margin-top:4px">
+      <button id="btn-pose">Posa libera</button>
+      <button id="btn-anim" class="active">Play / Pausa</button>
+    </div>
+
+    <div class="label">Bocca (flipbook)</div>
+    <div class="row">
+      <button data-mouth="0">Sorriso</button>
+      <button data-mouth="1">Mezza</button>
+      <button data-mouth="2">Aperta</button>
+      <button data-mouth="3">O</button>
+    </div>
+    <div class="label">Occhi (flipbook)</div>
+    <div class="row">
+      <button data-eyes="0">Aperti</button>
+      <button data-eyes="1">Socchiusi</button>
+      <button data-eyes="2">Chiusi</button>
+      <button data-eyes="3">Felici</button>
+    </div>
+    <button id="btn-face-auto" style="width:100%;margin-top:4px">Espressione automatica (dalla clip)</button>
+
+    <div id="pose-box" class="disabled">
+      <div class="label">Posa libera &mdash; osso</div>
+      <select id="bone-select"></select>
+      <div class="slider"><span>X</span><input type="range" id="rx" min="-180" max="180" step="1" value="0"><span id="rx-v">0°</span></div>
+      <div class="slider"><span>Y</span><input type="range" id="ry" min="-180" max="180" step="1" value="0"><span id="ry-v">0°</span></div>
+      <div class="slider"><span>Z</span><input type="range" id="rz" min="-180" max="180" step="1" value="0"><span id="rz-v">0°</span></div>
+      <div class="row2" style="margin-top:4px">
+        <button id="btn-gizmo-mode">Gizmo: Ruota</button>
+        <button id="btn-reset-bone">Reset osso</button>
+        <button id="btn-pose-a">A-pose</button>
+        <button id="btn-pose-relax">Braccia giù</button>
+      </div>
+      <div class="hint">Clicca un punto viola sul modello per selezionare un'articolazione e trascina il gizmo. Entrando in "Posa libera" parti dalla posa corrente della clip.</div>
+    </div>
+  </div>
+
+  <div class="panel controls" id="controls">
+    <button data-cam="threequarter">3/4</button>
+    <button data-cam="front">Fronte</button>
+    <button data-cam="side">Lato</button>
+    <button data-cam="back">Retro</button>
+    <button data-cam="face">Volto</button>
+    <button data-cam="hands">Mani</button>
+    <button id="btn-ps1" class="active">Shader PS1 (320x240)</button>
+    <button id="btn-wire">Wireframe</button>
+    <button id="btn-skel">Scheletro</button>
+    <button id="btn-turn">Giradischi</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { TransformControls } from 'three/addons/controls/TransformControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const params = new URLSearchParams(location.search);
+    const initCam = params.get('cam') || 'threequarter';
+    const initClip = params.get('clip') || 'Idle';
+    if (params.get('hud') === '0') ['hud', 'side', 'controls'].forEach(id => document.getElementById(id).style.display = 'none');
+
+    const $ = (id) => document.getElementById(id);
+    const setActive = (sel, pred) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('active', pred(b)));
+
+    // ------------------------------------------------------------------ renderer / scene
+    const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    $('canvas-wrap').appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x161220);
+    const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.03, 50);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.HemisphereLight(0xe8e2ff, 0x3a3148, 1.25));
+    const key = new THREE.DirectionalLight(0xfff4ea, 1.5);
+    key.position.set(1.4, 2.6, 2.4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9a8cff, 0.8);
+    rim.position.set(-1.6, 1.6, -2.0);
+    scene.add(rim);
+    const grid = new THREE.GridHelper(2.4, 12, 0x4b4266, 0x2a243b);
+    scene.add(grid);
+
+    let ps1Mode = params.get('ps1') !== '0';
+    let animEnabled = params.get('anim') !== '0';
+    let turntable = false, wireframe = false, poseMode = false;
+    let manualMouth = params.has('mouth') ? +params.get('mouth') : null;
+    let manualEyes = params.has('eyes') ? +params.get('eyes') : null;
+    const ps1Uniforms = { uRes: { value: new THREE.Vector2(160, 120) }, uJitter: { value: 1.0 } };
+
+    function applyResolution() {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      if (ps1Mode) {
+        const h = 240, w = Math.max(320, Math.round(h * innerWidth / innerHeight));
+        renderer.setPixelRatio(1);
+        renderer.setSize(w, h, false);
+        ps1Uniforms.uRes.value.set(w * 0.5, h * 0.5);
+        ps1Uniforms.uJitter.value = 1.0;
+      } else {
+        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setSize(innerWidth, innerHeight, false);
+        ps1Uniforms.uJitter.value = 0.0;
+      }
+    }
+    addEventListener('resize', applyResolution);
+    applyResolution();
+
+    const CAMS = {
+      threequarter: [[1.35, 1.15, 2.6], [0, 0.85, 0]],
+      front: [[0, 0.95, 3.0], [0, 0.85, 0]],
+      side: [[3.0, 0.95, 0], [0, 0.85, 0]],
+      back: [[0, 0.95, -3.0], [0, 0.85, 0]],
+      face: [[0.12, 1.53, 0.62], [0, 1.51, 0.02]],
+      hands: [[0.55, 1.0, 0.9], [0.3, 0.95, 0.0]],
+    };
+    function setCamera(name) {
+      const c = CAMS[name] || CAMS.threequarter;
+      camera.position.set(...c[0]);
+      controls.target.set(...c[1]);
+      controls.update();
+      setActive('[data-cam]', b => b.dataset.cam === name);
+    }
+    setCamera(initCam);
+
+    // ------------------------------------------------------------------ model
+    let mixer = null, currentAction = null, modelRoot = null, skelHelper = null;
+    const actions = {}, flipBones = {}, bodyBones = [], bindPose = new Map(), materials = [];
+
+    function setFlip(prefix, frame) {
+      for (let k = 0; k < 4; k++) {
+        const b = flipBones[`${prefix}_${k}`];
+        if (b) b.scale.setScalar(k === frame ? 1 : 0);
+      }
+    }
+    function applyManualFace() {
+      if (manualMouth !== null) setFlip('Mouth', manualMouth);
+      if (manualEyes !== null) setFlip('Eyes', manualEyes);
+    }
+    function refreshFaceButtons() {
+      setActive('[data-mouth]', b => manualMouth !== null && +b.dataset.mouth === manualMouth);
+      setActive('[data-eyes]', b => manualEyes !== null && +b.dataset.eyes === manualEyes);
+      $('btn-face-auto').classList.toggle('active', manualMouth === null && manualEyes === null);
+    }
+
+    function patchPS1(m) {
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.uRes = ps1Uniforms.uRes;
+        shader.uniforms.uJitter = ps1Uniforms.uJitter;
+        shader.vertexShader = 'uniform vec2 uRes;\nuniform float uJitter;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+          if (uJitter > 0.5) {
+            vec4 s = gl_Position;
+            s.xyz /= s.w;
+            s.xy = floor(uRes * s.xy + 0.5) / uRes;
+            s.xyz *= gl_Position.w;
+            gl_Position = s;
+          }`);
+      };
+    }
+
+    // bone markers for picking
+    const markerGeo = new THREE.SphereGeometry(0.011, 8, 6);
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xa07cff, depthTest: false, transparent: true, opacity: 0.85 });
+    const markerSel = new THREE.MeshBasicMaterial({ color: 0xffd166, depthTest: false });
+    const markers = [];
+    const markerGroup = new THREE.Group();
+    markerGroup.visible = false;
+    scene.add(markerGroup);
+
+    const BONE_LABELS = {
+      Root: 'Radice (posizione)', Hips: 'Bacino', Spine: 'Schiena', Chest: 'Torace', Neck: 'Collo', Head: 'Testa',
+      HairBack_1: 'Capelli 1', HairBack_2: 'Capelli 2',
+      Shoulder_L: 'Spalla SX', UpperArm_L: 'Braccio SX', Forearm_L: 'Avambraccio SX', Hand_L: 'Mano SX',
+      Shoulder_R: 'Spalla DX', UpperArm_R: 'Braccio DX', Forearm_R: 'Avambraccio DX', Hand_R: 'Mano DX',
+      Thigh_L: 'Coscia SX', Shin_L: 'Stinco SX', Foot_L: 'Piede SX',
+      Thigh_R: 'Coscia DX', Shin_R: 'Stinco DX', Foot_R: 'Piede DX', Tome: 'Grimorio',
+    };
+
+    new GLTFLoader().load('../exports/vespera_ps1.glb', (gltf) => {
+      modelRoot = gltf.scene;
+      scene.add(modelRoot);
+      let tris = 0;
+      modelRoot.traverse((o) => {
+        if (o.isBone) {
+          bindPose.set(o, { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() });
+          if (/^(Mouth|Eyes)_/.test(o.name)) flipBones[o.name] = o;
+          else bodyBones.push(o);
+        }
+        if (o.isMesh) {
+          o.frustumCulled = false;
+          tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+            if (m.map) {
+              m.map.magFilter = m.map.minFilter = THREE.NearestFilter;
+              m.map.generateMipmaps = false;
+              m.map.needsUpdate = true;
+            }
+            patchPS1(m);
+            materials.push(m);
+          });
+        }
+      });
+
+      const sel = $('bone-select');
+      bodyBones.forEach((b) => {
+        const opt = document.createElement('option');
+        opt.value = b.name;
+        opt.textContent = BONE_LABELS[b.name] || b.name;
+        sel.appendChild(opt);
+        if (b.name === 'Root') return;
+        const m = new THREE.Mesh(markerGeo, markerMat);
+        m.renderOrder = 999;
+        m.userData.bone = b;
+        markers.push(m);
+        markerGroup.add(m);
+      });
+
+      skelHelper = new THREE.SkeletonHelper(modelRoot);
+      skelHelper.visible = false;
+      scene.add(skelHelper);
+
+      mixer = new THREE.AnimationMixer(modelRoot);
+      gltf.animations.forEach((c) => { actions[c.name] = mixer.clipAction(c); });
+      selectClip(actions[initClip] ? initClip : gltf.animations[0].name);
+      applyManualFace();
+      refreshFaceButtons();
+
+      $('stats').innerHTML =
+        `Triangoli: <b>${Math.round(tris)}</b> (incl. frame flipbook)<br>` +
+        `Ossa: <b>${bodyBones.length + Object.keys(flipBones).length}</b> (${bodyBones.length} corpo + 8 espressioni)<br>` +
+        `Texture: <b>256&times;256</b> atlas RGB555<br>` +
+        `Clip: <b>${gltf.animations.map(a => a.name).join(', ')}</b>`;
+      window.__VESPERA_READY = true;
+    });
+
+    // ------------------------------------------------------------------ clips
+    function selectClip(name) {
+      if (!actions[name]) return;
+      exitPoseMode(true);
+      if (currentAction) currentAction.stop();
+      currentAction = actions[name];
+      currentAction.reset().play();
+      currentAction.paused = !animEnabled;
+      setActive('[data-clip]', b => b.dataset.clip === name);
+    }
+    document.querySelectorAll('[data-clip]').forEach(b => b.addEventListener('click', () => selectClip(b.dataset.clip)));
+
+    $('btn-anim').classList.toggle('active', animEnabled);
+    $('btn-anim').addEventListener('click', () => {
+      animEnabled = !animEnabled;
+      $('btn-anim').classList.toggle('active', animEnabled);
+      if (currentAction) currentAction.paused = !animEnabled;
+    });
+
+    document.querySelectorAll('[data-mouth]').forEach(b => b.addEventListener('click', () => {
+      manualMouth = +b.dataset.mouth; applyManualFace(); refreshFaceButtons();
+    }));
+    document.querySelectorAll('[data-eyes]').forEach(b => b.addEventListener('click', () => {
+      manualEyes = +b.dataset.eyes; applyManualFace(); refreshFaceButtons();
+    }));
+    $('btn-face-auto').addEventListener('click', () => { manualMouth = manualEyes = null; refreshFaceButtons(); });
+
+    // ------------------------------------------------------------------ pose mode
+    const gizmo = new TransformControls(camera, renderer.domElement);
+    gizmo.setMode('rotate');
+    gizmo.setSpace('local');
+    gizmo.setSize(0.55);
+    scene.add(gizmo.getHelper());
+    gizmo.addEventListener('dragging-changed', (e) => { controls.enabled = !e.value; });
+    gizmo.addEventListener('objectChange', () => syncSliders());
+
+    let selectedBone = null;
+
+    function snapshot() {
+      return bodyBones.map(b => [b, b.position.clone(), b.quaternion.clone()]);
+    }
+    function enterPoseMode() {
+      if (poseMode) return;
+      const snap = snapshot();          // keep the pose the clip was showing
+      const mouthNow = Object.entries(flipBones).find(([n, b]) => n.startsWith('Mouth') && b.scale.x > 0.5);
+      const eyesNow = Object.entries(flipBones).find(([n, b]) => n.startsWith('Eyes') && b.scale.x > 0.5);
+      if (mixer) mixer.stopAllAction();
+      currentAction = null;
+      snap.forEach(([b, p, q]) => { b.position.copy(p); b.quaternion.copy(q); });
+      if (manualMouth === null) manualMouth = mouthNow ? +mouthNow[0].slice(-1) : 0;
+      if (manualEyes === null) manualEyes = eyesNow ? +eyesNow[0].slice(-1) : 0;
+      applyManualFace(); refreshFaceButtons();
+      poseMode = true;
+      markerGroup.visible = true;
+      $('pose-box').classList.remove('disabled');
+      $('btn-pose').classList.add('active');
+      setActive('[data-clip]', () => false);
+      selectBone(bodyBones.find(b => b.name === 'UpperArm_R') || bodyBones[0]);
+    }
+    function exitPoseMode(resetBind = true) {
+      if (!poseMode) return;
+      poseMode = false;
+      gizmo.detach();
+      markerGroup.visible = false;
+      $('pose-box').classList.add('disabled');
+      $('btn-pose').classList.remove('active');
+      if (resetBind) resetAll();
+    }
+    function resetAll() {
+      bindPose.forEach((v, b) => { b.position.copy(v.p); b.quaternion.copy(v.q); if (!flipBones[b.name]) b.scale.copy(v.s); });
+      syncSliders();
+    }
+    $('btn-pose').addEventListener('click', () => (poseMode ? null : enterPoseMode()));
+
+    function selectBone(b) {
+      selectedBone = b;
+      $('bone-select').value = b.name;
+      markers.forEach(m => { m.material = m.userData.bone === b ? markerSel : markerMat; });
+      gizmo.attach(b);
+      const canMove = b.name === 'Root' || b.name === 'Hips';
+      if (!canMove && gizmo.getMode() === 'translate') setGizmoMode('rotate');
+      syncSliders();
+    }
+    $('bone-select').addEventListener('change', (e) => {
+      const b = bodyBones.find(x => x.name === e.target.value);
+      if (b) selectBone(b);
+    });
+
+    function setGizmoMode(mode) {
+      gizmo.setMode(mode);
+      $('btn-gizmo-mode').textContent = mode === 'rotate' ? 'Gizmo: Ruota' : 'Gizmo: Sposta';
+    }
+    $('btn-gizmo-mode').addEventListener('click', () => {
+      if (!selectedBone) return;
+      const canMove = selectedBone.name === 'Root' || selectedBone.name === 'Hips';
+      setGizmoMode(gizmo.getMode() === 'rotate' && canMove ? 'translate' : 'rotate');
+    });
+
+    const sliders = ['rx', 'ry', 'rz'];
+    function syncSliders() {
+      if (!selectedBone) return;
+      const e = new THREE.Euler().setFromQuaternion(selectedBone.quaternion, 'XYZ');
+      [e.x, e.y, e.z].forEach((v, i) => {
+        const deg = Math.round(THREE.MathUtils.radToDeg(v));
+        $(sliders[i]).value = deg;
+        $(sliders[i] + '-v').textContent = deg + '°';
+      });
+    }
+    sliders.forEach((id) => $(id).addEventListener('input', () => {
+      if (!selectedBone) return;
+      const [x, y, z] = sliders.map(s => THREE.MathUtils.degToRad(+$(s).value));
+      selectedBone.quaternion.setFromEuler(new THREE.Euler(x, y, z, 'XYZ'));
+      $(id + '-v').textContent = $(id).value + '°';
+    }));
+    $('btn-reset-bone').addEventListener('click', () => {
+      if (!selectedBone) return;
+      const v = bindPose.get(selectedBone);
+      selectedBone.quaternion.copy(v.q);
+      selectedBone.position.copy(v.p);
+      syncSliders();
+    });
+    $('btn-pose-a').addEventListener('click', resetAll);
+
+    // "arms down": rotate upper arms toward the body and bend the elbows slightly forward
+    $('btn-pose-relax').addEventListener('click', () => {
+      const get = (n) => bodyBones.find(b => b.name === n);
+      for (const [side, s] of [['L', 1], ['R', -1]]) {
+        const ua = get(`UpperArm_${side}`), fa = get(`Forearm_${side}`), hand = get(`Hand_${side}`);
+        ua.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), THREE.MathUtils.degToRad(-s * 38));
+        const d = hand.position.clone().normalize();               // forearm direction (local)
+        const axis = d.clone().cross(new THREE.Vector3(0, 0, 1)).normalize();
+        fa.quaternion.setFromAxisAngle(axis, THREE.MathUtils.degToRad(14));
+      }
+      syncSliders();
+    });
+
+    // click-to-pick a joint
+    const ray = new THREE.Raycaster();
+    let downAt = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!poseMode || !downAt || gizmo.dragging) return;
+      if (Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      const hit = ray.intersectObjects(markers, false)[0];
+      if (hit) selectBone(hit.object.userData.bone);
+    });
+
+    // ------------------------------------------------------------------ toggles
+    document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => setCamera(b.dataset.cam)));
+    $('btn-ps1').classList.toggle('active', ps1Mode);
+    $('btn-ps1').addEventListener('click', () => { ps1Mode = !ps1Mode; $('btn-ps1').classList.toggle('active', ps1Mode); applyResolution(); });
+    $('btn-wire').addEventListener('click', () => {
+      wireframe = !wireframe; $('btn-wire').classList.toggle('active', wireframe);
+      materials.forEach(m => { m.wireframe = wireframe; });
+    });
+    $('btn-skel').addEventListener('click', () => {
+      if (!skelHelper) return;
+      skelHelper.visible = !skelHelper.visible; $('btn-skel').classList.toggle('active', skelHelper.visible);
+    });
+    $('btn-turn').addEventListener('click', () => { turntable = !turntable; $('btn-turn').classList.toggle('active', turntable); });
+
+    // ------------------------------------------------------------------ loop
+    const clock = new THREE.Clock();
+    const tmp = new THREE.Vector3();
+    (function loop() {
+      requestAnimationFrame(loop);
+      const dt = clock.getDelta();
+      if (mixer && animEnabled && !poseMode) mixer.update(dt);
+      applyManualFace();
+      if (turntable && modelRoot) modelRoot.rotation.y += dt * 0.6;
+      if (markerGroup.visible) markers.forEach(m => m.position.copy(m.userData.bone.getWorldPosition(tmp)));
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
