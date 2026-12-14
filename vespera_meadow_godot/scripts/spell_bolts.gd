@@ -154,6 +154,7 @@ func _update_projectiles(delta: float) -> void:
 		var p_from: Vector3 = node.global_position
 		var p_to: Vector3 = p_from + vel * delta
 		var query := PhysicsRayQueryParameters3D.create(p_from, p_to)
+		query.collision_mask = 1   # solo il mondo: le creature le colpisce shades.gd
 		var heroes: Array[RID] = []
 		for hero: Node in get_tree().get_nodes_in_group("heroes"):
 			heroes.append((hero as CollisionObject3D).get_rid())

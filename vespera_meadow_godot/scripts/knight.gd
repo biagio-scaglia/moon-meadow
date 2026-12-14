@@ -61,7 +61,7 @@ func _ready() -> void:
 	add_to_group("heroes")
 	# i due eroi stanno sullo strato 2 e non si urtano: nessuno finisce in piedi sulla testa dell'altro
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 4   # mondo e creature (collisions.gd)
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.26

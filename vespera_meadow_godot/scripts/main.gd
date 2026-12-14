@@ -68,16 +68,35 @@ func _ready() -> void:
 	interactions.name = "Interactions"
 	add_child(interactions)
 	interactions.setup(self)
+	# cespugli, rocce e scheletri dai pacchetti esterni, se ci sono (extra_props.gd)
+	var extra: Node3D = load("res://scripts/extra_props.gd").new()
+	extra.name = "ExtraProps"
+	add_child(extra)
+	extra.setup(self)
 	var shades: Node3D = load("res://scripts/shades.gd").new()
 	shades.name = "Shades"
 	add_child(shades)
 	shades.setup(self)
+	# animali della radura (fauna.gd): cervi, volpi, il cavallo bianco, lupi di notte
+	var fauna: Node3D = load("res://scripts/fauna.gd").new()
+	fauna.name = "Fauna"
+	add_child(fauna)
+	fauna.setup(self)
 	var music: Node = load("res://scripts/music.gd").new()
 	music.name = "Music"
 	add_child(music)
 	music.setup(player_node)
 	if player_node and player_node.has_method("prewarm_effects"):
 		player_node.prewarm_effects()
+	_sweep_collisions()
+
+
+# A mondo costruito: ogni oggetto alto rimasto senza collisione ne riceve una (collisions.gd)
+func _sweep_collisions() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var added: int = preload("res://scripts/collisions.gd").sweep(self, Callable(self, "terrain_height"))
+	print("collisioni automatiche aggiunte: ", added)
 
 
 func _module(path: String, node_name: String) -> Node:
@@ -255,6 +274,7 @@ func _build_terrain() -> void:
 
 	# Collision so Vespera walks and jumps cleanly over the hills
 	var sb := StaticBody3D.new()
+	sb.add_to_group("terrain")
 	var cs := CollisionShape3D.new()
 	var ground := ConcavePolygonShape3D.new()
 	ground.set_faces(faces)

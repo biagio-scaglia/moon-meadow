@@ -42,6 +42,7 @@ const LOOPING := ["Idle", "Walk", "Run", "Jump", "Talk", "Wave", "Summon", "Summ
 func _ready() -> void:
 	add_to_group("heroes")
 	collision_layer = 2  # come il cavaliere: il mondo sì, l'altro eroe no
+	collision_mask = 1 | 4   # mondo e creature (collisions.gd): Ombre, mostri e animali sono solidi
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var glb: PackedScene = load("res://assets/vespera_ps1.glb")
 	if glb:

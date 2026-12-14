@@ -69,6 +69,7 @@ func _batch_static(parent: Node3D) -> void:
 			st.append_from(mi.mesh, 0, xf)
 			mi.free()
 		var merged := MeshInstance3D.new()
+		merged.add_to_group("no_collision")   # tanti pezzi sparsi in una mesh: una scatola sola sarebbe un muro invisibile
 		merged.mesh = st.commit()
 		merged.material_override = key[0]
 		merged.cast_shadow = key[1]

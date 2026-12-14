@@ -21,3 +21,9 @@ backup_prima_*/
 # scaricali a parte (vedi README, "Asset esterni")
 vespera_meadow_godot/assets/psx_forest/
 vespera_meadow_godot/assets/psx_sky/
+
+# Pacchetti originali scaricati (zip e cartelle complete): nel gioco vanno solo i pezzi usati
+_asset_sorgenti/
+
+# Asset senza licenza di ridistribuzione (cespugli, rocce, scheletro): solo in locale
+vespera_meadow_godot/assets/esterni/
