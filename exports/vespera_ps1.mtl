@@ -1,0 +1,15 @@
+# Lady Vespera PS1 Materials
+newmtl Mat_PS1_Opaque
+Kd 1.0 1.0 1.0
+Ka 0.2 0.2 0.2
+Ks 0.0 0.0 0.0
+d 1.0
+map_Kd vespera_atlas.png
+
+newmtl Mat_PS1_Cutout
+Kd 1.0 1.0 1.0
+Ka 0.2 0.2 0.2
+Ks 0.0 0.0 0.0
+d 1.0
+map_Kd vespera_atlas.png
+map_d vespera_atlas.png
