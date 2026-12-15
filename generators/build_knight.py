@@ -961,10 +961,37 @@ AIR_DIVE = P(JA_HIT, hips=(0.0, -0.10, 0.10), lean=26.0, foot_l=(0.16, 0.24, 0.2
              cape=(50.0, 80.0), crest=-30.0)
 air_attack = keyframes([(0.0, P(FALL, air=0.0, elbow_l=(1.0, -0.2, 0.3), elbow_r=(-1.0, -0.2, 0.3)), "soft"), (0.06, P(FALL, air=0.0, hand_l=(0.46, 1.66, 0.10), elbow_l=(1.0, -0.2, 0.3), elbow_r=(-1.0, -0.2, 0.3)), "soft"), (0.15, AIR_WIND, "soft"), (0.22, P(AIR_WIND, hand_r=(-0.10, 1.62, 0.42), blade=(0.0, 0.94, 0.34), edge=(0.0, -0.34, 0.94)), "in"), (0.30, AIR_DIVE, "lin"), (0.5, AIR_DIVE, "lin")])
 
-# contraccolpo quando un'Ombra lo tocca
-HURT = P(hips=(0.0, -0.08, -0.06), lean=-14.0, bend=-12.0, look=(10.0, 14.0), roll=-4.0,
-         hand_r=(-0.44, 1.02, 0.02), hand_l=(0.42, 1.06, 0.12), blade=(-0.4, 0.2, 0.9), crest=24.0, cape=(14.0, 22.0))
-hurt = keyframes([(0.0, STAND, "soft"), (0.08, HURT, "out"), (0.45, STAND, "soft")])
+# --- la coppia (gli stessi numeri stanno in build_vespera.py e in scripts/couple.gd) ----------
+HOLD_SEP = 0.62                                     # Vespera gli cammina a sinistra, a questa distanza
+HOLD_HAND = (0.30, 0.88, 0.14)                      # dove la sinistra di lui stringe la destra di lei
+HUG_SEP = 0.30                                      # abbraccio: lei davanti a lui, a questa distanza
+
+
+def hand_idle(t):
+    pose = idle(t)
+    a = math.tau * t / 2.4
+    pose.update(hand_l=(HOLD_HAND[0], HOLD_HAND[1] + 0.006 * math.sin(a * 2), HOLD_HAND[2]), elbow_l=(0.6, -0.3, -1.0),
+                look=(20.0 + 3.0 * math.sin(a), -10.0), twist=4.0)
+    return pose
+
+
+def hand_walk(t):
+    pose = walk(t)
+    u = (t / WALK_LEN) % 1.0
+    pose.update(hand_l=(HOLD_HAND[0], HOLD_HAND[1] + 0.012 * abs(math.sin(math.tau * u)), HOLD_HAND[2] + 0.06 * math.sin(math.tau * u)),
+                elbow_l=(0.5, -0.3, -1.0), look=(16.0, -10.0))
+    return pose
+
+
+def hug(t):
+    a = math.tau * t / 4.0
+    sway = math.sin(a)
+    # le braccia le cingono le spalle; la spada (nascosta dal gioco) punta a terra dietro di lei
+    return P(hips=(0.0, -0.05, -0.02), roll=-2.0 * sway, lean=4.0, bend=8.0 + 1.2 * math.sin(a * 2), look=(10.0, -26.0),
+             foot_l=(0.14, 0.09, 0.03), foot_r=(-0.14, 0.09, -0.07), out_l=8.0, out_r=-12.0,
+             hand_l=(0.02, 1.24 + 0.01 * math.sin(a * 2), HUG_SEP + 0.10), elbow_l=(1.0, -0.4, -0.2),
+             hand_r=(-0.06, 1.16 + 0.01 * math.sin(a * 2), HUG_SEP + 0.12), elbow_r=(-1.0, -0.4, -0.2),
+             blade=(0.0, -1.0, 0.05), edge=(1.0, 0.0, 0.0), crest=-8.0, cape=(2.0, 4.0))
 
 # nome, durata, funzione, in ciclo
 CLIPS = [
@@ -972,7 +999,8 @@ CLIPS = [
     ("Jump", 1.25, jump, False), ("JumpStart", 0.24, jump_start, False), ("JumpAir", 0.5, jump_air, True), ("Land", 0.45, land, False),
     ("Attack1", 0.95, attack1, False), ("Attack2", 0.90, attack2, False), ("Attack3", 1.0, attack3, False),
     ("JumpAttack", 1.60, jump_attack, False), ("Guard", 1.6, guard, True), ("Kneel", 3.0, kneel, False),
-    ("AirAttack", 0.5, air_attack, False), ("Hurt", 0.45, hurt, False),
+    ("AirAttack", 0.5, air_attack, False),
+    ("HandIdle", 2.4, hand_idle, True), ("HandWalk", WALK_LEN, hand_walk, True), ("Hug", 4.0, hug, True),
 ]
 FPS = 60  # i fendenti durano pochi centesimi: a 30 si vedevano a scatti
 

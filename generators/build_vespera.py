@@ -3,7 +3,7 @@
 * A-pose bind with straight, cleanly weighted limbs (every bone can be rotated freely).
 * Analytic sculpted head; eyes & mouth are flipbook decals that hug the face surface,
   so they are always in front of the skin and always visible.
-* 31-bone rig (23 body + 8 flipbook switch bones) and 8 clips: Idle, Walk, Run, Jump, Talk, Wave, Summon, Cast.
+* 31-bone rig (23 body + 8 flipbook switch bones) and clips: Idle, Walk, Run, Jump, Talk, Wave, Summon, Cast, poses, HandIdle, HandWalk, Hug.
 """
 
 from __future__ import annotations
@@ -973,6 +973,11 @@ X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 BEND_L = np.cross(D_L, [0, 0, 1])  # positive rotation bends the forearm forward
 BEND_R = np.cross(D_R, [0, 0, 1])
 ARM_DOWN = 21.0
+# Coppia (gli stessi numeri stanno in build_knight.py e in scripts/couple.gd)
+HOLD_SEP = 0.62                     # mano nella mano: metri tra lei e il cavaliere, alla sua destra
+KNIGHT_HOLD_X, HOLD_Y, HOLD_Z = 0.30, 0.88, 0.14   # dove il cavaliere tiene la sinistra
+HUG_SEP = 0.30                      # abbraccio: metri tra i due, uno davanti all'altra
+HUG_HAND_X, HUG_HAND_Y, HUG_HAND_Z = 0.17, 1.10, 0.08   # le mani di lei sui fianchi di lui, oltre il suo centro
 
 
 def arm_pose(side: str, down: float = ARM_DOWN, swing: float = 0.0, elbow: float = 12.0, twist: float = 0.0):
@@ -981,6 +986,81 @@ def arm_pose(side: str, down: float = ARM_DOWN, swing: float = 0.0, elbow: float
     ua = qmul(qaxis(X, -swing), qaxis(Z, -s * down), qaxis(D_L if s > 0 else D_R, twist))
     fa = qaxis(BEND_L if s > 0 else BEND_R, elbow)
     return ua, fa
+
+
+# ---- IK delle braccia: si dice dove va la mano (spazio modello), il gomito segue il polo
+def qrot(q, v) -> np.ndarray:
+    u = np.array(q[:3])
+    v = np.asarray(v, dtype=np.float64)
+    return v + 2.0 * np.cross(u, np.cross(u, v) + q[3] * v)
+
+
+def qinv(q) -> np.ndarray:
+    return np.array([-q[0], -q[1], -q[2], q[3]])
+
+
+def mat_to_q(m) -> np.ndarray:
+    tr = m[0, 0] + m[1, 1] + m[2, 2]
+    if tr > 0.0:
+        s = math.sqrt(tr + 1.0) * 2.0
+        q = [(m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s, 0.25 * s]
+    elif m[0, 0] > m[1, 1] and m[0, 0] > m[2, 2]:
+        s = math.sqrt(1.0 + m[0, 0] - m[1, 1] - m[2, 2]) * 2.0
+        q = [0.25 * s, (m[0, 1] + m[1, 0]) / s, (m[0, 2] + m[2, 0]) / s, (m[2, 1] - m[1, 2]) / s]
+    elif m[1, 1] > m[2, 2]:
+        s = math.sqrt(1.0 + m[1, 1] - m[0, 0] - m[2, 2]) * 2.0
+        q = [(m[0, 1] + m[1, 0]) / s, 0.25 * s, (m[1, 2] + m[2, 1]) / s, (m[0, 2] - m[2, 0]) / s]
+    else:
+        s = math.sqrt(1.0 + m[2, 2] - m[0, 0] - m[1, 1]) * 2.0
+        q = [(m[0, 2] + m[2, 0]) / s, (m[1, 2] + m[2, 1]) / s, 0.25 * s, (m[1, 0] - m[0, 1]) / s]
+    q = np.array(q)
+    return q / np.linalg.norm(q)
+
+
+def unit(v) -> np.ndarray:
+    v = np.asarray(v, dtype=np.float64)
+    return v / max(1e-9, float(np.linalg.norm(v)))
+
+
+def fk(rot: dict, hips_pos=None):
+    """Rotazioni e posizioni nel mondo del modello, dalle rotazioni locali di una posa."""
+    wq, wp = {}, {}
+    for name, parent, rest in JOINTS:
+        local = rot.get(name, np.array([0.0, 0.0, 0.0, 1.0]))
+        if parent < 0:
+            wq[name], wp[name] = local, np.array(rest)
+            continue
+        pn = JOINTS[parent][0]
+        if name == "Hips" and hips_pos is not None:
+            wp[name] = np.asarray(hips_pos, dtype=np.float64)
+        else:
+            wp[name] = wp[pn] + qrot(wq[pn], np.array(rest) - np.array(JOINTS[parent][2]))
+        wq[name] = qmul(wq[pn], local)
+    return wq, wp
+
+
+def arm_ik(rot: dict, side: str, target, pole, hips_pos=None) -> None:
+    """Aggiunge a rot le rotazioni di braccio e avambraccio che portano il polso su target."""
+    wq, wp = fk(rot, hips_pos)
+    start = wp[f"UpperArm_{side}"]
+    target = np.asarray(target, dtype=np.float64)
+    d = target - start
+    dist = float(np.clip(np.linalg.norm(d), abs(UA_LEN - FA_LEN) + 1e-3, UA_LEN + FA_LEN - 1e-4))
+    u_line = unit(d)
+    p = unit(np.asarray(pole, dtype=np.float64) - u_line * np.dot(pole, u_line))
+    a = (UA_LEN ** 2 - FA_LEN ** 2 + dist ** 2) / (2.0 * dist)
+    elbow = start + u_line * a + p * math.sqrt(max(0.0, UA_LEN ** 2 - a * a))
+    wrist = start + u_line * dist
+    u = unit(elbow - start)
+    v = unit(wrist - elbow)
+    w = v - u * np.dot(v, u)
+    w = unit(w) if np.linalg.norm(w) > 1e-4 else unit(np.cross(u, p))
+    bind_d = D_L if side == "L" else D_R
+    bind = np.column_stack([bind_d, [0.0, 0.0, 1.0], np.cross(bind_d, [0.0, 0.0, 1.0])])
+    posed = np.column_stack([u, w, np.cross(u, w)])
+    world = mat_to_q(posed @ bind.T)
+    rot[f"UpperArm_{side}"] = qmul(qinv(wq[f"Shoulder_{side}"]), world)
+    rot[f"Forearm_{side}"] = qaxis(BEND_L if side == "L" else BEND_R, math.degrees(math.acos(float(np.clip(np.dot(u, v), -1.0, 1.0)))))
 
 
 # =============================================================================
@@ -1292,6 +1372,64 @@ def make_clips():
     clips.append(dict(name="Cast", duration=0.72, keys=25, rot=cast_rot, trans=lambda p: {"Hips": rest_hips + np.array([0.0, -0.015, 0.0])},
                       mouth=lambda p: 2 if 0.2 < p < 0.7 else 0,
                       eyes=lambda p: 0))
+
+    # ---- Mano nella mano: la destra stringe la sinistra del cavaliere, che le cammina a destra
+    # (il gioco li tiene a HOLD_SEP metri di lato: la mano di lui arriva proprio qui)
+    hold_hand = np.array([-(HOLD_SEP - KNIGHT_HOLD_X), HOLD_Y, HOLD_Z])
+
+    def hand_idle_rot(p):
+        ph = p * TAU
+        out = idle_rot(p)
+        out["Head"] = qmul(qaxis(Y, -16.0 + 4.0 * math.sin(ph + 0.6)), qaxis(X, -6.0), qaxis(Z, -4.0))
+        out["Chest"] = qmul(qaxis(X, -1.4 * math.sin(2 * ph)), qaxis(Y, -4.0))
+        uaL, faL = arm_pose("L", ARM_DOWN + 2.0, 4.0, 30.0)
+        out["UpperArm_L"], out["Forearm_L"] = uaL, faL
+        arm_ik(out, "R", hold_hand + np.array([0.0, 0.006 * math.sin(2 * ph), 0.0]), (-0.5, -0.3, -1.0))
+        out["Hand_R"] = qmul(qaxis(D_R, 55.0), qaxis(Z, 12.0))
+        return out
+
+    clips.append(dict(name="HandIdle", duration=4.0, keys=41, rot=hand_idle_rot, trans=None,
+                      mouth=lambda p: 0, eyes=lambda p: 3 if 0.45 < p < 0.7 else blink(p, (0.25, 0.9))))
+
+    def hand_walk_rot(p):
+        ph = p * TAU
+        out = walk_rot(p)
+        out["Head"] = qmul(qaxis(Y, -14.0 - 2.0 * math.sin(ph)), qaxis(X, -6.0), qaxis(Z, -5.0 - 1.5 * math.sin(ph)))
+        out["Chest"] = qmul(out["Chest"], qaxis(Z, -2.5))
+        hips = walk_trans(p)["Hips"]
+        # la mano dondola appena avanti e indietro col passo, come quella di lui
+        arm_ik(out, "R", hold_hand + np.array([0.0, 0.012 * abs(math.sin(ph)), 0.06 * math.sin(ph)]), (-0.5, -0.3, -1.0), hips)
+        out["Hand_R"] = qmul(qaxis(D_R, 55.0), qaxis(Z, 12.0))
+        return out
+
+    clips.append(dict(name="HandWalk", duration=1.1, keys=45, rot=hand_walk_rot, trans=walk_trans,
+                      mouth=lambda p: 0, eyes=lambda p: blink(p, (0.6,))))
+
+    # ---- Abbraccio: il cavaliere le sta davanti a HUG_SEP metri; lei appoggia la guancia al suo petto
+    # e lo stringe in vita, lui le cinge le spalle. Dondolano piano insieme.
+    def hug_rot(p):
+        ph = p * TAU
+        sway = math.sin(ph)
+        out = {
+            "Hips": qmul(qaxis(Z, 2.0 * sway), qaxis(X, 3.0)),
+            "Spine": qmul(qaxis(X, 5.0), qaxis(Z, -1.0 * sway)),
+            "Chest": qmul(qaxis(X, 3.0 + 1.2 * math.sin(2 * ph)), qaxis(Y, -3.0)),
+            "Neck": qaxis(X, -4.0),
+            "Head": qmul(qaxis(Y, -62.0), qaxis(Z, -10.0 - 2.0 * sway), qaxis(X, -6.0)),
+            "HairBack_1": qaxis(X, 4.0 + 2.0 * sway), "HairBack_2": qaxis(X, 5.0 + 3.0 * math.sin(ph - 0.9)),
+            "Tome": qaxis(Z, 4.0),
+        }
+        out.update({
+            "Thigh_L": qaxis(Z, -2.0 * sway), "Thigh_R": qaxis(Z, -2.0 * sway),
+            "Foot_L": qaxis(Z, 2.0 * sway), "Foot_R": qaxis(Z, 2.0 * sway),
+        })
+        for side, s in (("L", 1.0), ("R", -1.0)):
+            arm_ik(out, side, (s * HUG_HAND_X, HUG_HAND_Y + 0.01 * math.sin(2 * ph), HUG_SEP + HUG_HAND_Z), (s * 1.0, -0.5, -0.25))
+            out[f"Hand_{side}"] = qaxis(D_L if side == "L" else D_R, -s * 20.0)
+        return out
+
+    clips.append(dict(name="Hug", duration=4.0, keys=41, rot=hug_rot, trans=None,
+                      mouth=lambda p: 0, eyes=lambda p: 2 if p < 0.92 else 3))
 
     def follow_legs(rot):
         def wrapped(p):
