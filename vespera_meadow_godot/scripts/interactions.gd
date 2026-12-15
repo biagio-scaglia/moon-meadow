@@ -198,7 +198,6 @@ func _drink_tea() -> void:
 	var top: float = main.terrain_height(Layout.SANCTUARY.x, Layout.SANCTUARY.y) + 0.24
 	player.sit_at(Vector3(side * 0.92, top, Layout.SANCTUARY.y + 0.05), -side * PI / 2.0, "Drink")
 	_tone(520.0, 660.0, 0.2)
-	main.get_node("Shades").heal()
 	_say("Camomilla e menta lunare. Ancora tiepida: qualcuno ti aspettava.")
 
 

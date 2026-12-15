@@ -1,7 +1,7 @@
 extends RefCounted
 # Le collisioni di tutto il gioco, decise in un posto solo.
 #
-# Livelli:  1 = mondo (terreno, confini, lago, oggetti)   2 = eroi   3 = creature (Ombre, mostri, animali)
+# Livelli:  1 = mondo (terreno, confini, lago, oggetti)   2 = eroi   3 = creature (animali)
 #
 # - add_body(): ogni creatura ha un corpo solido, così gli eroi non la attraversano;
 # - slide():    ogni creatura si muove scivolando lungo muri, alberi e rocce invece di passarci dentro;

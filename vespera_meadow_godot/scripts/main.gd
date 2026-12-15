@@ -73,10 +73,6 @@ func _ready() -> void:
 	extra.name = "ExtraProps"
 	add_child(extra)
 	extra.setup(self)
-	var shades: Node3D = load("res://scripts/shades.gd").new()
-	shades.name = "Shades"
-	add_child(shades)
-	shades.setup(self)
 	# animali della radura (fauna.gd): cervi, volpi, il cavallo bianco, lupi di notte
 	var fauna: Node3D = load("res://scripts/fauna.gd").new()
 	fauna.name = "Fauna"

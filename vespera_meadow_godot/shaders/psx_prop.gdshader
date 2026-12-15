@@ -1,5 +1,5 @@
 shader_type spatial;
-// Come psx_character, ma per modelli esterni (mostri, animali): accetta anche un colore pieno
+// Come psx_character, ma per modelli esterni (animali, decorazioni): accetta anche un colore pieno
 // al posto della texture, e scarta le facce posteriori.
 render_mode diffuse_lambert, specular_disabled, cull_back;
 

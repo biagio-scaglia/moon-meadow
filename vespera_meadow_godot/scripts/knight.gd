@@ -12,17 +12,20 @@ const MOUSE_SENS: float = 0.0026
 const WALK_ANIM_SPEED: float = 1.259
 const RUN_ANIM_SPEED: float = 3.396
 const Synth = preload("res://scripts/synth.gd")
-const LOOPING := ["Idle", "Walk", "Run", "JumpAir", "Guard"]
+const LOOPING := ["Idle", "Walk", "Run", "JumpAir", "Guard", "HandIdle", "HandWalk", "Hug"]
+const HAND_SPEED: float = 1.6   # mano nella mano con Vespera (couple.gd): si passeggia
 # I tre colpi: istanti in secondi dall'inizio del colpo. chain = da quando si può concatenare
 const COMBO := [
 	{"anim": "Attack1", "hit": 0.36, "chain": 0.44, "end": 0.78, "damage": 1, "reach": 1.8, "lunge": 2.6},
 	{"anim": "Attack2", "hit": 0.32, "chain": 0.40, "end": 0.72, "damage": 1, "reach": 1.8, "lunge": 2.4},
 	{"anim": "Attack3", "hit": 0.52, "chain": 99.0, "end": 0.84, "damage": 2, "reach": 2.1, "lunge": 3.4},
 ]
-const PAUSE := {"recover": 0.6, "land": 0.28, "hurt": 0.42}
+const PAUSE := {"recover": 0.6, "land": 0.28}
 
 var main: Node3D
 var controlled: bool = false
+var hand_hold: bool = false       # mano nella mano (couple.gd): niente corsa né salti
+var partner_driven: bool = false  # la guida couple.gd: mentre segue lei o durante l'abbraccio
 var cutscene_locked: bool = false
 var visual_root: Node3D
 var anim_player: AnimationPlayer
@@ -34,7 +37,7 @@ var cam: Camera3D
 var yaw: float = 0.0
 var pitch: float = -0.16
 
-# move, attack, air, plunge, recover, land, hurt, kneel
+# move, attack, air, plunge, recover, land, kneel
 var state: String = "move"
 var prev_state: String = "move"
 var state_time: float = 0.0
@@ -199,32 +202,9 @@ func set_cutscene_mode(active: bool, anim_name: String = "Idle") -> void:
 		cam.current = true
 
 
-# Le Ombre chiedono: la parata ferma un tocco che arriva da davanti
-func blocks(from: Vector3) -> bool:
-	if not guarding:
-		return false
-	var to := from - global_position
-	var f := _facing()
-	return Vector2(to.x, to.z).normalized().dot(Vector2(f.x, f.z)) > 0.25
-
-
-func on_block() -> void:
-	hitstop = 0.08
-	shake = maxf(shake, 0.12)
-	velocity -= _facing() * 2.5
-	fx.burst(global_position + _facing() * 0.55 + Vector3(0.0, 1.25, 0.0), false)
-	Synth.ring(sfx, 0.35, [1240.0, 1870.0, 2950.0], 0.45, 0.08, 9.0)
-
-
-func take_hit() -> void:
-	_enter("hurt")
-	_play("Hurt", 0.05, true)
-	shake = maxf(shake, 0.18)
-
-
 # ---------------------------------------------------------------- ciclo
 func _physics_process(delta: float) -> void:
-	if main == null:
+	if main == null or partner_driven:
 		return
 	hitstop = maxf(0.0, hitstop - delta)
 	var frozen := hitstop > 0.0
@@ -291,7 +271,7 @@ func _unattended(delta: float) -> void:
 
 
 func _state_move(delta: float, input: Vector3, jump_pressed: bool) -> void:
-	if jump_pressed and coyote > 0.0:
+	if jump_pressed and coyote > 0.0 and not hand_hold:
 		_jump()
 		return
 	if is_on_floor():
@@ -302,8 +282,10 @@ func _state_move(delta: float, input: Vector3, jump_pressed: bool) -> void:
 			_enter("air")
 			_play("JumpAir", 0.2)
 			return
-	var running := Input.is_key_pressed(KEY_SHIFT)
+	var running := Input.is_key_pressed(KEY_SHIFT) and not hand_hold
 	var speed: float = 0.0 if guarding else (RUN_SPEED if running else WALK_SPEED)
+	if hand_hold and not guarding:
+		speed = HAND_SPEED
 	var accel: float = 10.0 if is_on_floor() else 4.0
 	velocity.x = lerpf(velocity.x, input.x * speed, minf(1.0, delta * accel))
 	velocity.z = lerpf(velocity.z, input.z * speed, minf(1.0, delta * accel))
@@ -322,10 +304,10 @@ func _state_move(delta: float, input: Vector3, jump_pressed: bool) -> void:
 		_play("Run", 0.15)
 		anim_player.speed_scale = clampf(horiz / RUN_ANIM_SPEED, 0.8, 1.8)
 	elif horiz > 0.3:
-		_play("Walk", blend)
+		_play("HandWalk" if hand_hold else "Walk", blend)
 		anim_player.speed_scale = clampf(horiz / WALK_ANIM_SPEED, 0.7, 2.0)
 	else:
-		_play("Idle", blend)
+		_play("HandIdle" if hand_hold else "Idle", blend)
 		anim_player.speed_scale = 1.0
 	_footsteps()
 
@@ -436,9 +418,6 @@ func _strike(reach: float, arc: float, damage: int) -> void:
 	var f := _facing()
 	var origin := global_position + Vector3(0.0, 1.0, 0.0)
 	var hits: Array = []
-	var shades: Node = main.get_node_or_null("Shades")
-	if shades:
-		hits.append_array(shades.strike(origin, f, reach, arc, damage))
 	if damage >= 2:
 		hits.append_array(_break_rocks(origin, f, reach, arc))
 	for at: Vector3 in hits:
@@ -472,17 +451,11 @@ func _in_arc(to: Vector3, f: Vector3, reach: float, arc: float) -> bool:
 	return absf(rad_to_deg(Vector2(f.x, f.z).angle_to(flat))) <= arc * 0.5
 
 
-# Mira: la direzione dei tasti o della camera, poi l'Ombra più vicina in quella direzione
+# Mira: la direzione dei tasti o della camera
 func _attack_dir() -> Vector3:
 	var dir := _input_dir()
 	if dir == Vector3.ZERO:
 		dir = _cam_forward()
-	var shades: Node = main.get_node_or_null("Shades")
-	if shades:
-		var target: Node3D = shades.nearest(global_position, dir, 4.0, 80.0)
-		if target:
-			dir = target.global_position - global_position
-			dir.y = 0.0
 	return dir.normalized()
 
 
@@ -545,7 +518,7 @@ func _brake(delta: float, rate: float) -> void:
 # Passi d'armatura: un tintinnio a ogni piede che tocca terra
 func _footsteps() -> void:
 	var a := anim_player.current_animation
-	if a != "Walk" and a != "Run":
+	if a != "Walk" and a != "Run" and a != "HandWalk":
 		step_phase = -1.0
 		return
 	var phase := fmod(anim_player.current_animation_position / anim_player.current_animation_length, 0.5)
@@ -559,6 +532,12 @@ func _update_shake(delta: float) -> void:
 	var k := shake * 0.3
 	cam.h_offset = randf_range(-k, k)
 	cam.v_offset = randf_range(-k, k)
+
+
+# Durante l'abbraccio la spada sparisce (l'osso si riduce a niente): non punge nessuno
+func set_sword_visible(on: bool) -> void:
+	if skeleton and sword_bone >= 0:
+		skeleton.set_bone_pose_scale(sword_bone, Vector3.ONE if on else Vector3.ONE * 0.001)
 
 
 func prewarm() -> void:
