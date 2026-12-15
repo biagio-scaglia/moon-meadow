@@ -2,7 +2,7 @@
 
 # 🌙 Vespera — Distesa Lunare
 
-**Una strega studiosa, il suo cavaliere, una radura sotto la luna e tanta nostalgia PS1.**
+**Un gioco tranquillo per innamorati: una strega studiosa e il suo cavaliere esplorano una radura sotto la luna, mano nella mano. Niente nemici, tanta nostalgia PS1.**
 
 ![Godot](https://img.shields.io/badge/Godot-4.7-478cbf?logo=godotengine&logoColor=white)
 ![Stile](https://img.shields.io/badge/stile-PSX%20426x240-6b4fa0)
@@ -56,11 +56,41 @@ Si apre sulla luna, scende sulla radura e mette in scena il giuramento: il caval
 
 Tieni premuto **F** (o il tasto destro) per aprire il cerchio magico, rilascia per lanciare.
 
-## 🎮 Comandi
+## 💞 Insieme
+
+Non ci sono nemici: si passeggia, si guarda la luna, ci si abbraccia.
+
+- **`G` mano nella mano.** Chi guidi tira dolcemente, l'altro gli cammina al fianco allo stesso passo. Si va piano: niente corsa né salti finché vi tenete per mano. Con `Tab` si scambiano i ruoli senza lasciarsi.
+- **`H` abbraccio.** Si voltano l'uno verso l'altra e dondolano piano mentre salgono cuoricini; la camera gira attorno ai due cercando un lato libero. Basta muoversi (o premere di nuovo `H`) per sciogliere l'abbraccio.
+
+<table>
+<tr>
+<td><img src="docs/media/screens/mano_notte.png" alt="Vespera e il cavaliere camminano mano nella mano verso il santuario"></td>
+<td><img src="docs/media/screens/mano_fronte.png" alt="La coppia mano nella mano sul sentiero sotto la luna"></td>
+</tr>
+<tr>
+<td><img src="docs/media/screens/abbraccio_notte.png" alt="Vespera e il cavaliere si abbracciano al belvedere di notte, con i cuoricini"></td>
+<td><img src="docs/media/screens/abbraccio_giorno.png" alt="L'abbraccio di giorno al belvedere"></td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/media/screens/mano_giorno.png" alt="Mano nella mano di giorno lungo la riva del lago" width="720">
+</div>
+
+## 🎮 Il menù
+
+Niente più file di tasti sullo schermo: in un angolo resta solo una piccola etichetta, e **`Esc`** apre il menù (il gioco si ferma intanto). A sinistra le cose da fare insieme, cliccabili; a destra i comandi del personaggio che stai guidando.
+
+<div align="center">
+<img src="docs/media/screens/menu.png" alt="Il menù: azioni di coppia a sinistra, comandi di Vespera a destra" width="720">
+</div>
 
 | Tasto | Azione |
 |---|---|
 | `W` `A` `S` `D` / frecce | Esplora |
+| `G` | Mano nella mano / lasciatevi |
+| `H` | Abbraccio |
 | `Shift` | Corri |
 | `Spazio` | Salta (o salta l'intro) |
 | `F` / tasto destro | Cerchio magico |
@@ -72,42 +102,15 @@ Tieni premuto **F** (o il tasto destro) per aprire il cerchio magico, rilascia p
 | `X` | Siediti per terra / alzati |
 | `C` | Accovacciati / rialzati |
 | `V` | Inchino |
-| `Esc` | Libera o cattura il mouse |
+| `Esc` | Menù |
 
 ## 🖐️ Cose da toccare
 
 Avvicinati e premi **E**: il tè del santuario, il cristallo delle rovine, la panchina del belvedere, le candele dell'edicola, le lapidi, la porta della cripta e le zucche. Nel camposanto c'è un piccolo segreto: leggi bene.
 
-## 👻 Ombre Erranti
-
-<div align="center">
-<img src="docs/media/screens/camposanto.png" alt="Il camposanto di notte con un'Ombra Errante e uno scheletro" width="640">
-</div>
-
-
-Di notte tre spettri incappucciati vagano vicino alle rovine, nel bosco a ovest e nel camposanto. Se ti vedono ti inseguono: **due incantesimi** (`F`) li disperdono, oppure corri. Il loro tocco ti toglie una delle **tre lune**; finite quelle, ti risvegli nella radura. Il tè le restituisce, il santuario e il belvedere sono luoghi sicuri, e di giorno le Ombre spariscono.
-
-## 🍄 Mostri della notte
-
-Insieme alle Ombre, di notte escono anche:
-- **Teschio Alato** sul camposanto: vola e attacca a testate (2 colpi);
-- **Funghetti** nel bosco a ovest: lenti, cadono con un colpo;
-- **Re Fungo** tra le rovine: grosso e resistente (5 colpi), tira pugni.
-
-Si combattono come le Ombre, con la spada o con gli incantesimi. Quando muoiono recitano la morte e dopo 45 secondi ricompaiono. Il loro tocco toglie una luna.
-
-<table>
-<tr>
-<td><img src="docs/media/screens/mostro_teschio.png" alt="Il Teschio Alato nel camposanto"></td>
-<td><img src="docs/media/screens/mostro_funghetto.png" alt="Un Funghetto nel bosco"></td>
-<td><img src="docs/media/screens/mostro_re_fungo.png" alt="Il Re Fungo tra le rovine"></td>
-</tr>
-<tr align="center"><td>Teschio Alato</td><td>Funghetto</td><td>Re Fungo</td></tr>
-</table>
-
 ## 🦌 Animali
 
-Nella radura vivono due cervi, un cervo reale, due volpi e il cavallo bianco del cavaliere, accanto al punto di partenza. Pascolano, girano attorno alla loro tana e scappano se ti avvicini, al galoppo; il cavallo invece resta. Di notte nella foresta a sud-ovest compaiono due lupi. Le zampe si muovono davvero: il passo è in diagonale, la fuga al galoppo.
+Nella radura vivono due cervi, un cervo reale, due volpi e il cavallo bianco del cavaliere, accanto al punto di partenza. Pascolano, girano attorno alla loro tana e scappano se ti avvicini, al galoppo; il cavallo invece resta. Di notte nella foresta a sud-ovest compaiono due lupi, timidi come gli altri. Le zampe si muovono davvero: il passo è in diagonale, la fuga al galoppo.
 
 <table>
 <tr>
@@ -123,7 +126,7 @@ Nella radura vivono due cervi, un cervo reale, due volpi e il cavallo bianco del
 ## 🧱 Collisioni
 
 Tutto ciò che è solido si comporta da solido:
-- **eroi e creature:** Vespera e il cavaliere non attraversano mostri, Ombre e animali; le creature scivolano lungo alberi, rocce e muri invece di passarci dentro;
+- **eroi e creature:** Vespera e il cavaliere non attraversano gli animali; le creature scivolano lungo alberi, rocce e muri invece di passarci dentro;
 - **oggetti nuovi:** dopo che il mondo è costruito, [`collisions.gd`](vespera_meadow_godot/scripts/collisions.gd) dà una collisione a ogni oggetto alto che ne è ancora senza. Salta erba, chiome, gruppi di oggetti uniti e tutto ciò che sta sopra un sentiero, così non nascono muri invisibili.
 
 ## ⚔️ Il Cavaliere del Sole
@@ -132,9 +135,9 @@ Il cavaliere di Vespera aspetta al suo fianco nella radura: premi **Tab** per gu
 
 | Tasto | Azione |
 |---|---|
-| Clic sinistro / `F` | spada: tre colpi di fila, il terzo vale doppio |
-| Tasto destro / `Q` | parata: un'Ombra che arriva da davanti rimbalza sulla lama |
-| `Spazio`, poi clic in aria | salto e picchiata: onda d'urto che colpisce tutt'intorno e spacca le rocce |
+| Clic sinistro / `F` | spada: tre colpi di fila, il terzo spacca le rocce |
+| Tasto destro / `Q` | in guardia |
+| `Spazio`, poi clic in aria | salto e picchiata: onda d'urto che spacca le rocce |
 | `Shift` | corsa |
 | `V` | giuramento in ginocchio; se Vespera è vicina, lei ricambia l'inchino |
 
@@ -142,14 +145,11 @@ Il cavaliere di Vespera aspetta al suo fianco nella radura: premi **Tab** per gu
 <img src="docs/media/screens/cavaliere.png" alt="Il Cavaliere del Sole sul sentiero del santuario" width="720">
 </div>
 
-<table>
-<tr>
-<td><img src="docs/media/screens/combattimento.png" alt="Il cavaliere colpisce un mostro con la spada"></td>
-<td><img src="renders/cavaliere_viste.png" alt="Il cavaliere da sei angolazioni"></td>
-</tr>
-</table>
+<div align="center">
+<img src="renders/cavaliere_viste.png" alt="Il cavaliere da sei angolazioni" width="720">
+</div>
 
-Modello, rig e 15 animazioni sono generati da [`build_knight.py`](generators/build_knight.py), con texture dipinte e colori opposti a quelli di Vespera: lei è la luna, lui il sole.
+Modello, rig e 17 animazioni (abbraccio e mano nella mano compresi) sono generati da [`build_knight.py`](generators/build_knight.py), con texture dipinte e colori opposti a quelli di Vespera: lei è la luna, lui il sole.
 
 ## 🎼 Colonna sonora
 
@@ -213,6 +213,12 @@ python generators/build_ost.py
 python docs/tools/make_media.py "C:\percorso\Godot_v4.7.2-stable_win64.exe"
 ```
 
+**Rifare gli screenshot della coppia e del menù** (escono a 1280x720):
+
+```powershell
+Godot_v4.7.2-stable_win64.exe --path vespera_meadow_godot --fixed-fps 60 -s docs/tools/capture_coppia.gd -- C:\cartella\uscita
+```
+
 **Viewer web:** `python -m http.server 8000`, poi `http://localhost:8000/web/preview.html`.
 
 Gli errori già incontrati, da non ripetere, sono in [GOTCHA.md](GOTCHA.md).
@@ -223,5 +229,5 @@ Gli errori già incontrati, da non ripetere, sono in [GOTCHA.md](GOTCHA.md).
 - **PSX Forest Asset Collection** di StarkCrafts (alberi, rocce, fiori, terreno) e i due cieli HDR `PSX_NIGHTSKY.hdr` / `DAYSKY.hdr`: **non sono nel repository** perché il pacchetto non include una licenza di ridistribuzione. Scaricali dalla pagina di StarkCrafts e mettili in `vespera_meadow_godot/assets/psx_forest/` e `vespera_meadow_godot/assets/psx_sky/` prima di aprire il progetto.
 - **[KayKit Halloween Bits](https://kaylousberg.itch.io/halloween-bits)** di Kay Lousberg, CC0 (camposanto, zucche, candele).
 - **Font** Cinzel, Cinzel Decorative e Alegreya, licenza SIL OFL (testi in [`assets/fonts`](vespera_meadow_godot/assets/fonts)).
-- **Decorazioni esterne** (cespugli, rocce, scheletri) in `vespera_meadow_godot/assets/esterni/`: **non sono nel repository** perché i pacchetti non includono una licenza. Il gioco parte anche senza: semplicemente non li mette.
-- **[Ultimate Monsters](https://quaternius.com)** e **animali low-poly** di Quaternius, CC0 (mostri in `assets/monsters`, animali in `assets/animals`). I pacchetti completi scaricati restano in `_asset_sorgenti/`, fuori dal repository.
+- **Decorazioni esterne** (cespugli, rocce) in `vespera_meadow_godot/assets/esterni/`: **non sono nel repository** perché i pacchetti non includono una licenza. Il gioco parte anche senza: semplicemente non li mette.
+- **Animali low-poly** di Quaternius, CC0 (in `assets/animals`). I pacchetti completi scaricati restano in `_asset_sorgenti/`, fuori dal repository.
