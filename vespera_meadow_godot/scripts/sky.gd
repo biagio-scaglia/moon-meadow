@@ -21,11 +21,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_day_night()
 
 
+# Il cielo notturno PSX ha già una luna dipinta: con la nostra (quella della luce e della cutscene)
+# se ne vedevano due. La si cerca (la macchia più luminosa del cielo) e la si copre col cielo
+# che sta dall'altra parte del panorama, alla stessa altezza, sfumando il bordo.
+func _without_painted_moon(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	var w := img.get_width()
+	var h := img.get_height()
+	var best := 0.0
+	var at := Vector2i.ZERO
+	for y in range(0, h / 2, 3):
+		for x in range(0, w, 3):
+			var c := img.get_pixel(x, y)
+			if c.r + c.g + c.b > best:
+				best = c.r + c.g + c.b
+				at = Vector2i(x, y)
+	if best < 3.0:   # niente di abbastanza luminoso: nessuna luna dipinta
+		return tex
+	var lo := at
+	var hi := at
+	for y in range(maxi(0, at.y - 160), mini(h, at.y + 160)):
+		for x in range(maxi(0, at.x - 220), mini(w, at.x + 220)):
+			var c := img.get_pixel(x, y)
+			if c.r + c.g + c.b > best * 0.06:
+				lo = lo.min(Vector2i(x, y))
+				hi = hi.max(Vector2i(x, y))
+	var center := Vector2(lo + hi) * 0.5
+	var radii := Vector2(hi - lo) * 0.5 + Vector2(30.0, 30.0)
+	for y in range(int(center.y - radii.y - 12.0), int(center.y + radii.y + 12.0)):
+		for x in range(int(center.x - radii.x - 12.0), int(center.x + radii.x + 12.0)):
+			if y < 0 or y >= h:
+				continue
+			var xx := posmod(x, w)
+			var d := (Vector2(x, y) - center) / radii
+			var k := 1.0 - smoothstep(0.85, 1.12, d.length())
+			if k <= 0.0:
+				continue
+			var other := img.get_pixel(posmod(xx + w / 2, w), y)
+			img.set_pixel(xx, y, img.get_pixel(xx, y).lerp(other, k))
+	return ImageTexture.create_from_image(img)
+
+
 func _build_environment_and_lights() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	night_sky_tex = Util.load_texture("res://assets/psx_sky/PSX_NIGHTSKY.hdr")
+	night_sky_tex = _without_painted_moon(Util.load_texture("res://assets/psx_sky/PSX_NIGHTSKY.hdr"))
 	day_sky_tex = Util.load_texture("res://assets/psx_sky/DAYSKY.hdr")
 	if night_sky_tex != null:
 		sky_mat = PanoramaSkyMaterial.new()
