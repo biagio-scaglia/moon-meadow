@@ -25,5 +25,8 @@ vespera_meadow_godot/assets/psx_sky/
 # Pacchetti originali scaricati (zip e cartelle complete): nel gioco vanno solo i pezzi usati
 _asset_sorgenti/
 
-# Asset senza licenza di ridistribuzione (cespugli, rocce, scheletro): solo in locale
+# Asset senza licenza di ridistribuzione (cespugli, rocce): solo in locale
 vespera_meadow_godot/assets/esterni/
+
+# Design per la maglia: resta solo in locale
+renders/maglia/

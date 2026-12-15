@@ -1,6 +1,6 @@
 extends Node3D
 # Decorazioni da pacchetti esterni (assets/esterni, fuori dal repo perché senza licenza chiara):
-# cespugli d'estate nel prato e ai bordi del bosco, cespugli secchi e scheletri nel camposanto,
+# cespugli d'estate nel prato e ai bordi del bosco, cespugli secchi nel camposanto,
 # rocce nel bosco. Se la cartella manca, il gioco parte uguale: qui non si aggiunge niente.
 # Le collisioni le mette da sola collisions.gd (sweep) dopo che il mondo è costruito.
 
@@ -22,7 +22,6 @@ func setup(p_main: Node3D) -> void:
 	_bushes()
 	_dead_corner()
 	_rocks()
-	_skeletons()
 
 
 # carica una scena solo se esiste: il pacchetto può non esserci
@@ -149,25 +148,3 @@ func _rocks() -> void:
 
 func _bounds_one(mi: MeshInstance3D) -> Vector3:
 	return (mi.transform * mi.mesh.get_aabb()).size
-
-
-# resti di qualche viandante: sdraiati sull'erba del camposanto e fra le rovine
-func _skeletons() -> void:
-	var src := _scene(DIR + "skeleton/skeleton.fbx")
-	if src == null:
-		return
-	var tex: Texture2D = load(DIR + "skeleton/base.png") if ResourceLoader.exists(DIR + "skeleton/base.png") else null
-	var spots := [[Layout.CEMETERY.get_center() + Vector2(-3.2, 3.4), 0.6], [Layout.CEMETERY.get_center() + Vector2(3.6, -2.2), 2.4],
-		[Layout.RUINS + Vector2(3.6, 2.4), 4.0]]
-	for s: Array in spots:
-		var model: Node3D = src.instantiate()
-		if tex:
-			for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-				var mat := StandardMaterial3D.new()
-				mat.albedo_texture = tex
-				mi.set_surface_override_material(0, mat)
-		# sdraiato sulla schiena: ruota di 90 gradi attorno a x prima di appoggiarlo
-		var lying := Node3D.new()
-		lying.add_child(model)
-		model.rotation.x = -PI * 0.5
-		_place(lying, s[0], s[1], 0.36, 0.02)
