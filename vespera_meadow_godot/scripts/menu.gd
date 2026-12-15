@@ -28,6 +28,8 @@ var hand_button: Button
 var music_button: Button
 var guide_button: Button
 var open: bool = false
+var pop: float = 1.0      # piccolo rimbalzo all'apertura
+var center: CenterContainer
 var time: float = 0.0
 var floaters: Array[Vector4] = []   # cuori che salgono sullo sfondo: x, y, grandezza, velocità
 
@@ -69,7 +71,12 @@ func _build_panel() -> void:
 	panel = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(860.0, 0.0)
 	panel.add_theme_stylebox_override("panel", _box(PLUM, 30, PINK, 3, Vector4(38, 30, 38, 26), 18))
-	add_child(panel)
+	# il centratore tiene il pannello in mezzo a qualunque finestra
+	center = CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+	center.add_child(panel)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
@@ -257,16 +264,15 @@ func show_menu() -> void:
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh()
-	panel.reset_size()
-	panel.position = (size - panel.size) * 0.5
-	panel.pivot_offset = panel.size * 0.5
-	panel.scale = Vector2(0.86, 0.86)
+	badge.visible = false
+	pop = 0.86
+	_fit()
 	panel.modulate.a = 0.0
 	modulate.a = 0.0
 	var t := create_tween().set_parallel()
 	t.tween_property(self, "modulate:a", 1.0, 0.18)
 	t.tween_property(panel, "modulate:a", 1.0, 0.2)
-	t.tween_property(panel, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(self, "pop", 1.0, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	hand_button.grab_focus()
 
 
@@ -274,6 +280,7 @@ func close() -> void:
 	if not open:
 		return
 	open = false
+	badge.visible = not main.opening_active
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var t := create_tween()
@@ -332,12 +339,21 @@ func _on_switch() -> void:
 	_refresh()
 
 
+# Copre tutta la finestra e, se è piccola, rimpicciolisce il pannello perché ci stia intero
+func _fit() -> void:
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
+	var need := panel.get_combined_minimum_size() + Vector2(48.0, 48.0)
+	var k := minf(1.0, minf(size.x / need.x, size.y / need.y))
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2.ONE * k * pop
+
+
 # ---------------------------------------------------------------- sfondo
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	panel.position = (size - panel.size) * 0.5
-	panel.pivot_offset = panel.size * 0.5
+	_fit()
 	time += delta
 	for i in range(floaters.size()):
 		var f := floaters[i]
