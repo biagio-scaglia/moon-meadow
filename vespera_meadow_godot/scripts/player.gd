@@ -25,8 +25,10 @@ var stand_position: Vector3 = Vector3.ZERO
 var jump_was_down: bool = true  # parte "premuto": lo Spazio che salta l'intro non fa saltare
 var controlled: bool = true  # falso quando si guida il cavaliere (Tab)
 var magic: Node3D   # vespera_magic.gd: cerchio, dardi, rocce
+var hand_hold: bool = false       # mano nella mano col cavaliere (couple.gd): si passeggia, niente corsa
+var partner_driven: bool = false  # la guida couple.gd: mentre segue lui o durante l'abbraccio
 
-# porte d'accesso di prima (le usano Ombre, cavaliere, interazioni)
+# porte d'accesso di prima (le usano cavaliere e interazioni)
 var spell_bolts: Array[Dictionary]:
 	get: return magic.spell_bolts
 var is_summoning: bool:
@@ -35,14 +37,15 @@ var is_summoning: bool:
 # Velocità a cui il piede non pattina (m/s con speed_scale = 1)
 const WALK_ANIM_SPEED: float = 1.6
 const RUN_ANIM_SPEED: float = 4.2
+const HAND_SPEED: float = 1.6   # il passo di una passeggiata mano nella mano
 const LOOPING := ["Idle", "Walk", "Run", "Jump", "Talk", "Wave", "Summon", "SummonWalk",
-		"Sit", "Drink", "SitGround", "Crouch", "Bow"]
+		"Sit", "Drink", "SitGround", "Crouch", "Bow", "HandIdle", "HandWalk", "Hug"]
 
 
 func _ready() -> void:
 	add_to_group("heroes")
 	collision_layer = 2  # come il cavaliere: il mondo sì, l'altro eroe no
-	collision_mask = 1 | 4   # mondo e creature (collisions.gd): Ombre, mostri e animali sono solidi
+	collision_mask = 1 | 4   # mondo e creature (collisions.gd): gli animali sono solidi
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var glb: PackedScene = load("res://assets/vespera_ps1.glb")
 	if glb:
@@ -199,6 +202,8 @@ func _idle_unattended(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	magic._update_projectiles(delta)
+	if partner_driven:
+		return
 
 	if not controlled and not cutscene_locked:
 		_idle_unattended(delta)
@@ -242,7 +247,7 @@ func _physics_process(delta: float) -> void:
 	var jump_down := Input.is_key_pressed(KEY_SPACE) or Input.is_action_pressed("ui_accept")
 	var jump_pressed := jump_down and not jump_was_down
 	jump_was_down = jump_down
-	if jump_pressed:
+	if jump_pressed and not hand_hold:
 		if coyote_timer > 0.0:
 			velocity.y = jump_velocity
 			coyote_timer = 0.0
@@ -264,8 +269,10 @@ func _physics_process(delta: float) -> void:
 		var cam_basis := Basis(Vector3.UP, yaw)
 		move_dir = (cam_basis * Vector3(in_vec.x, 0.0, in_vec.y)).normalized()
 
-	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT) and not magic.is_summoning
+	var is_sprinting: bool = Input.is_key_pressed(KEY_SHIFT) and not magic.is_summoning and not hand_hold
 	var target_speed := sprint_speed if is_sprinting else (walk_speed * 0.55 if magic.is_summoning else walk_speed)
+	if hand_hold:
+		target_speed = HAND_SPEED
 	var accel := 12.0 if is_on_floor() else 5.0
 
 	velocity.x = lerp(velocity.x, move_dir.x * target_speed, min(1.0, delta * accel))
@@ -317,12 +324,14 @@ func _physics_process(delta: float) -> void:
 				anim_player.play("Run", 0.14)
 			anim_player.speed_scale = clampf(horiz_speed / RUN_ANIM_SPEED, 0.7, 1.6)
 		elif horiz_speed > 0.35:
-			if anim_player.current_animation != "Walk" and anim_player.has_animation("Walk"):
-				anim_player.play("Walk", 0.16)
+			var w_anim: String = "HandWalk" if hand_hold else "Walk"
+			if anim_player.current_animation != w_anim and anim_player.has_animation(w_anim):
+				anim_player.play(w_anim, 0.16)
 			anim_player.speed_scale = clampf(horiz_speed / WALK_ANIM_SPEED, 0.6, 1.8)
 		else:
-			if anim_player.current_animation != "Idle" and anim_player.has_animation("Idle"):
-				anim_player.play("Idle", 0.20)
+			var i_anim: String = "HandIdle" if hand_hold else "Idle"
+			if anim_player.current_animation != i_anim and anim_player.has_animation(i_anim):
+				anim_player.play(i_anim, 0.20)
 			anim_player.speed_scale = 1.0
 
 

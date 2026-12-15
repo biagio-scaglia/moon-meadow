@@ -73,6 +73,9 @@ func _ready() -> void:
 	extra.name = "ExtraProps"
 	add_child(extra)
 	extra.setup(self)
+	# la coppia: mano nella mano e abbracci (couple.gd)
+	var couple: Node = _module("res://scripts/couple.gd", "Couple")
+	couple.setup(self)
 	# animali della radura (fauna.gd): cervi, volpi, il cavallo bianco, lupi di notte
 	var fauna: Node3D = load("res://scripts/fauna.gd").new()
 	fauna.name = "Fauna"

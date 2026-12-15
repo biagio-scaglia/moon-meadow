@@ -2,13 +2,11 @@ extends Node
 # I due eroi: Vespera e il suo cavaliere. Tab passa dall'uno all'altra; chi resta indietro rimane dov'è.
 
 const KNIGHT_SPAWN := Vector3(1.25, 0.0, 0.35)  # al fianco di Vespera, rivolto come lei
-const KNIGHT_HINT := "WASD: Muoviti  •  Clic Sx / F: Spada (3 colpi di fila)  •  Tasto Dx / Q: Parata  •  Spazio: Salta, poi Clic: Picchiata  •  Shift: Corri  •  V: Giuramento  •  T: Giorno/Notte  •  M: Musica  •  Tab: Vespera"
 
 var main: Node3D
 var player_node: CharacterBody3D
 var knight: CharacterBody3D = null
 var knight_active: bool = false
-var vespera_hint: String = ""
 
 
 func setup(main_node: Node3D) -> void:
@@ -37,13 +35,14 @@ func _spawn_knight() -> void:
 	if player_node:
 		player_node.spring_arm.add_excluded_object(knight.get_rid())
 		knight.spring_arm.add_excluded_object(player_node.get_rid())
-	if main.hint_label:
-		vespera_hint = main.hint_label.text
 
 
 # Non si urtano, ma nemmeno si attraversano: chi guidi scivola via dall'altro
 func _separate_heroes() -> void:
 	if knight == null or player_node == null:
+		return
+	var couple: Node = main.get_node_or_null("Couple")
+	if couple and couple.busy():   # mano nella mano o abbracciati: vicini apposta
 		return
 	var a := controlled()
 	var b: Node3D = player_node if knight_active else knight
@@ -54,7 +53,7 @@ func _separate_heroes() -> void:
 	a.global_position += Vector3(n.x, 0.0, n.y) * (0.55 - d.length())
 
 
-# Chi stai guidando adesso: le Ombre, la musica e l'erba seguono lui o lei
+# Chi stai guidando adesso: la musica e l'erba seguono lui o lei
 func controlled() -> CharacterBody3D:
 	return knight if knight_active else player_node as CharacterBody3D
 
@@ -75,5 +74,3 @@ func switch_character() -> void:
 	to.pitch = from.pitch
 	to.cam.current = true
 	main.get_node("Music").player_node = to
-	if main.hint_label:
-		main.hint_label.text = KNIGHT_HINT if knight_active else vespera_hint
