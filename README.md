@@ -159,7 +159,7 @@ Tre brani originali, sintetizzati da zero in Python, che sfumano l'uno nell'altr
 |---|---|---|
 | [Carillon](vespera_meadow_godot/assets/music/carillon.wav) | intro e camposanto | carillon malinconico da horror in pixel art |
 | [Valzer della luna nera](vespera_meadow_godot/assets/music/valzer_luna_nera.wav) | radura e sentieri | valzer barocco-gotico: clavicembalo, archi, organo, coro |
-| [Betulla](vespera_meadow_godot/assets/music/betulla.wav) | lago e rovine | ambient sognante e un po' storto |
+| [Betulla](vespera_meadow_godot/assets/music/betulla.wav) | lago, rovine e Bosco delle Foglie | ambient sognante e un po' storto |
 
 ## 🗺️ La mappa
 
@@ -170,6 +170,40 @@ Tre brani originali, sintetizzati da zero in Python, che sfumano l'uno nell'altr
 Dallo spawn partono sentieri veri, fino al **camposanto delle zucche** con la sua cripta. Le lanterne fanno da segnaletica: **azzurre** verso il lago, **viola** verso le rovine, **dorate** verso il belvedere. Una fascia di bosco chiude la radura.
 
 Sentieri, luoghi e confine si modificano in [`map_layout.gd`](vespera_meadow_godot/scripts/map_layout.gd).
+
+## 🍂 Il Bosco delle Foglie
+
+In fondo al sentiero a ovest della radura c'è un arco di pietra con un velo dorato, e qualche foglia arancione che cade già davanti. **L'arco si apre solo per due:** da soli non succede niente, mano nella mano (`G`) lo si attraversa insieme e ci si ritrova nel bosco d'autunno.
+
+- Pini arancioni e gialli, erba ocra, un tappeto di foglie rosse, arancio e gialle, e foglie che cadono tutt'intorno.
+- **L'orto delle zucche** recintato, con le zucche-lanterna accese.
+- **L'altalena per due** sotto il grande pino, che dondola piano col vento.
+- **La panchina** sul bordo del bosco e tre **mucchi di foglie** (per tuffarcisi: le animazioni arriveranno).
+- Volpi e cervi, lanterne lungo i sentieri.
+- Con `T` si passa dal **tramonto** (cielo viola e arancio, luce bassa e calda) alla **notte d'autunno** (luna viola, nebbia color prugna).
+
+Per tornare nella radura basta riattraversare l'arco del bosco, sempre mano nella mano.
+
+<table>
+<tr>
+<td><img src="docs/media/screens/autunno_arco_radura.png" alt="L'arco di pietra nella radura, con il velo dorato e le foglie che cadono"></td>
+<td><img src="docs/media/screens/autunno_arrivo_bosco.png" alt="Vespera e il cavaliere arrivano mano nella mano nel Bosco delle Foglie"></td>
+</tr>
+<tr>
+<td><img src="docs/media/screens/autunno_bosco_tramonto.png" alt="Il bosco d'autunno al tramonto, con i mucchi di foglie e l'orto delle zucche"></td>
+<td><img src="docs/media/screens/autunno_bosco_notte.png" alt="Il bosco d'autunno di notte sotto la luna"></td>
+</tr>
+<tr>
+<td><img src="docs/media/screens/autunno_orto_tramonto.png" alt="L'orto delle zucche al tramonto"></td>
+<td><img src="docs/media/screens/autunno_altalena.png" alt="L'altalena per due sotto il grande pino arancione"></td>
+</tr>
+</table>
+
+<div align="center">
+<img src="docs/media/screens/autunno_passeggiata_bosco.png" alt="Mano nella mano tra i pini d'autunno" width="720">
+</div>
+
+La mappa del bosco sta in [`autumn_layout.gd`](vespera_meadow_godot/scripts/autumn_layout.gd), il resto in [`autumn.gd`](vespera_meadow_godot/scripts/autumn.gd).
 
 ## 🚀 Avvio
 
@@ -219,6 +253,12 @@ python docs/tools/make_media.py "C:\percorso\Godot_v4.7.2-stable_win64.exe"
 Godot_v4.7.2-stable_win64.exe --path vespera_meadow_godot --fixed-fps 60 -s docs/tools/capture_coppia.gd -- C:\cartella\uscita
 ```
 
+**Rifare gli screenshot del Bosco delle Foglie:**
+
+```powershell
+Godot_v4.7.2-stable_win64.exe --path vespera_meadow_godot --fixed-fps 60 -s docs/tools/capture_autunno.gd -- C:\cartella\uscita
+```
+
 **Viewer web:** `python -m http.server 8000`, poi `http://localhost:8000/web/preview.html`.
 
 Gli errori già incontrati, da non ripetere, sono in [GOTCHA.md](GOTCHA.md).
@@ -227,7 +267,7 @@ Gli errori già incontrati, da non ripetere, sono in [GOTCHA.md](GOTCHA.md).
 
 - **SBS – Tiny Texture Pack 2** (texture 128×128), licenza in [`License.txt`](vespera_meadow_godot/assets/textures/tiny_texture_pack_2/License.txt). Negli shader usa `filter_nearest` e `repeat_enable` per restare in stile PS1.
 - **PSX Forest Asset Collection** di StarkCrafts (alberi, rocce, fiori, terreno) e i due cieli HDR `PSX_NIGHTSKY.hdr` / `DAYSKY.hdr`: **non sono nel repository** perché il pacchetto non include una licenza di ridistribuzione. Scaricali dalla pagina di StarkCrafts e mettili in `vespera_meadow_godot/assets/psx_forest/` e `vespera_meadow_godot/assets/psx_sky/` prima di aprire il progetto.
-- **[KayKit Halloween Bits](https://kaylousberg.itch.io/halloween-bits)** di Kay Lousberg, CC0 (camposanto, zucche, candele).
+- **[KayKit Halloween Bits](https://kaylousberg.itch.io/halloween-bits)** di Kay Lousberg, CC0 (camposanto, zucche, candele, i pini e l'arco del Bosco delle Foglie).
 - **Font** Cinzel, Cinzel Decorative e Alegreya, licenza SIL OFL (testi in [`assets/fonts`](vespera_meadow_godot/assets/fonts)).
 - **Decorazioni esterne** (cespugli, rocce) in `vespera_meadow_godot/assets/esterni/`: **non sono nel repository** perché i pacchetti non includono una licenza. Il gioco parte anche senza: semplicemente non li mette.
 - **Animali low-poly** di Quaternius, CC0 (in `assets/animals`). I pacchetti completi scaricati restano in `_asset_sorgenti/`, fuori dal repository.
