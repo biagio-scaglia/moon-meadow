@@ -7,6 +7,7 @@ extends Node3D
 const Layout = preload("res://scripts/map_layout.gd")
 const Util = preload("res://scripts/util.gd")
 const Collisions = preload("res://scripts/collisions.gd")
+const Autumn = preload("res://scripts/autumn_layout.gd")
 
 const SPECIES := {
 	"cervo": {"mesh": "res://assets/animals/Deer.obj", "scale": 0.36, "hip": 1.50, "walk": 1.0, "run": 5.6,
@@ -155,6 +156,8 @@ func _ground(p: Vector2) -> Vector3:
 
 # Dove un animale può stare: fuori dal lago, dai luoghi costruiti e dentro il confine
 func _ok(p: Vector2) -> bool:
+	if Autumn.contains(p.x, p.y):   # chi vive nel Bosco delle Foglie resta dentro il suo confine
+		return Autumn.to_local(p.x, p.y).length() < Autumn.PLAY_RADIUS - 2.5 and Autumn.is_free(p.x, p.y, 0.2)
 	if Layout.in_lake(p.x, p.y, 0.8) or p.length() > Layout.PLAY_RADIUS - 3.0:
 		return false
 	if p.distance_to(Layout.SANCTUARY) < 4.6 or p.distance_to(Layout.RUINS) < 4.2 or p.distance_to(Layout.LOOKOUT) < 3.6:

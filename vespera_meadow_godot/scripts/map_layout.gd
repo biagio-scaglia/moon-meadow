@@ -11,6 +11,8 @@ const LOOKOUT := Vector2(0.0, 16.0)
 const CEMETERY := Rect2(14.5, 6.5, 13.0, 13.0)
 const CEMETERY_HEIGHT: float = 1.6
 
+const WEST_GATE := Vector2(-33.0, -6.0)   # l'arco verso il Bosco delle Foglie (autumn.gd)
+
 const PLAY_RADIUS: float = 42.0   # confine invisibile, nascosto dentro il bosco
 const PATH_HALF_WIDTH: float = 0.75
 
@@ -28,6 +30,8 @@ const PATHS := [
 	[Vector2(-17.0, -8.8), Vector2(-16.5, -2.0), Vector2(-13.0, 5.0), Vector2(-7.5, 10.0), Vector2(-0.3, 12.0)],
 	# sentiero del belvedere -> camposanto
 	[Vector2(0.4, 4.5), Vector2(5.0, 8.4), Vector2(10.0, 11.8), Vector2(14.5, 13.0), Vector2(21.0, 13.0)],
+	# anello rovine -> arco d'autunno a ovest
+	[Vector2(-16.8, -6.0), Vector2(-21.5, -5.2), Vector2(-26.5, -6.4), Vector2(-32.0, -6.0)],
 ]
 
 
@@ -67,6 +71,8 @@ static func is_free(x: float, z: float, margin: float) -> bool:
 	if p.distance_to(LOOKOUT) < 3.0 + margin:
 		return false
 	if cemetery_dist(x, z) < margin + 0.3:
+		return false
+	if p.distance_to(WEST_GATE) < 3.2 + margin:
 		return false
 	if in_lake(x, z, 0.9 + margin):
 		return false

@@ -13,6 +13,7 @@ const LAKE_CENTER := Layout.LAKE_CENTER
 const LAKE_RADIUS: float = Layout.LAKE_RADIUS
 const LAKE_WATER_Y: float = 0.25
 const Util = preload("res://scripts/util.gd")
+const Autumn = preload("res://scripts/autumn_layout.gd")
 
 var motes_mm: MultiMeshInstance3D = null
 var mote_bases: Array[Vector4] = []
@@ -85,6 +86,11 @@ func _ready() -> void:
 	fauna.name = "Fauna"
 	add_child(fauna)
 	fauna.setup(self)
+	# il Bosco delle Foglie, la seconda zona, e l'arco che ci porta (autumn.gd)
+	var autumn: Node3D = load("res://scripts/autumn.gd").new()
+	autumn.name = "Autumn"
+	add_child(autumn)
+	autumn.setup(self)
 	var music: Node = load("res://scripts/music.gd").new()
 	music.name = "Music"
 	add_child(music)
@@ -134,6 +140,8 @@ func lake_dist(x: float, z: float) -> float:
 
 
 func terrain_height(x: float, z: float) -> float:
+	if Autumn.contains(x, z):   # il Bosco delle Foglie ha il suo terreno (autumn_layout.gd)
+		return Autumn.height(x, z)
 	var dist := sqrt(x * x + z * z)
 	var flat := smoothstep(2.0, 9.0, dist)
 	var roll := sin(x * 0.10 + 0.4) * cos(z * 0.09) * 1.45 + sin((x - z) * 0.055) * 1.85

@@ -3,6 +3,7 @@ extends Node
 # I file si rigenerano con generators/build_ost.py. Tasto M: musica sì/no.
 
 const Layout = preload("res://scripts/map_layout.gd")
+const Autumn = preload("res://scripts/autumn_layout.gd")
 const VOLUME_DB := {"carillon": -9.0, "valzer_luna_nera": -13.0, "betulla": -8.0}
 const FADE_SPEED: float = 0.45  # 1 = dissolvenza in un secondo
 
@@ -34,6 +35,8 @@ func current_theme() -> String:
 		return "carillon"
 	if player_node:
 		var at := Vector2(player_node.global_position.x, player_node.global_position.z)
+		if Autumn.contains(at.x, at.y):   # il bosco d'autunno, per ora, ha il brano sognante del lago
+			return "betulla"
 		if at.distance_to(Layout.RUINS) < 9.0 or Layout.lake_dist(at.x, at.y) < Layout.LAKE_RADIUS + 5.0:
 			return "betulla"
 		if Layout.cemetery_dist(at.x, at.y) < 3.0:
