@@ -13,12 +13,6 @@ shader = ExtResource("3_psx_post")
 shader_parameter/color_levels = 31.0
 shader_parameter/dither_strength = 0.55
 
-[sub_resource type="LabelSettings" id="LabelSettings_hint"]
-font_size = 14
-font_color = Color(0.86, 0.94, 0.9, 0.78)
-outline_size = 3
-outline_color = Color(0.04, 0.08, 0.1, 0.85)
-
 [node name="Root" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -82,10 +76,3 @@ mouse_filter = 2
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="Hint" type="Label" parent="HUD"]
-offset_left = 18.0
-offset_top = 14.0
-offset_right = 680.0
-offset_bottom = 42.0
-text = "WASD: Esplora  •  E: Interagisci  •  X: Siediti  •  C: Chinati  •  V: Inchino  •  F / Tasto Dx: Cerchio Magico  •  Spazio: Salta  •  Shift: Corri  •  T: Giorno/Notte  •  M: Musica  •  Tab: Cavaliere"
-label_settings = SubResource("LabelSettings_hint")

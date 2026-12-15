@@ -19,7 +19,7 @@ var mote_bases: Array[Vector4] = []
 var grass_mat: ShaderMaterial = null
 var player_node: Node3D = null
 var hud: Node = null
-var hint_label: Label = null
+var hint_label: Control = null   # l'etichetta "Esc · Menù" (menu.gd)
 # i moduli (vedi sky.gd, opening.gd, heroes.gd)
 var sky: Node3D
 var opening: Node
@@ -44,7 +44,11 @@ func _ready() -> void:
 		layer.layer = 10
 		add_child(layer)
 		hud = layer
-	hint_label = hud.get_node_or_null("Hint")
+	# il menù (Esc) e la sua etichetta nell'angolo, sopra a tutto nell'HUD
+	var menu: Control = load("res://scripts/menu.gd").new()
+	hud.add_child(menu)
+	menu.setup(self)
+	hint_label = menu.badge
 	sky = _module("res://scripts/sky.gd", "Sky")
 	sky.build()
 	_build_terrain()
@@ -68,7 +72,7 @@ func _ready() -> void:
 	interactions.name = "Interactions"
 	add_child(interactions)
 	interactions.setup(self)
-	# cespugli, rocce e scheletri dai pacchetti esterni, se ci sono (extra_props.gd)
+	# cespugli e rocce dai pacchetti esterni, se ci sono (extra_props.gd)
 	var extra: Node3D = load("res://scripts/extra_props.gd").new()
 	extra.name = "ExtraProps"
 	add_child(extra)
