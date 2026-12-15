@@ -5,6 +5,7 @@ uniform float wind_speed = 1.85;
 uniform float wind_strength = 0.13;
 uniform vec3 player_pos = vec3(0.0, 0.0, 0.0);
 uniform vec2 psx_res = vec2(213.0, 120.0);
+uniform vec3 tip_color = vec3(0.58, 0.86, 0.72);   // le punte: salvia lunare nella radura, oro nel bosco d'autunno
 
 varying float v_tip;
 
@@ -46,7 +47,6 @@ void vertex() {
 void fragment() {
 	// Dark mossy base -> lush emerald -> subtle moonlit sage tips
 	vec3 base_col = COLOR.rgb * mix(0.48, 1.15, v_tip);
-	vec3 moon_tip = vec3(0.58, 0.86, 0.72);
-	ALBEDO = mix(base_col, moon_tip, pow(v_tip, 2.2) * 0.22);
+	ALBEDO = mix(base_col, tip_color, pow(v_tip, 2.2) * 0.22);
 	ROUGHNESS = 0.92;
 }

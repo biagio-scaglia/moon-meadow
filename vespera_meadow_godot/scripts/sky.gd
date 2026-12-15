@@ -9,6 +9,10 @@ var moon_light: DirectionalLight3D = null
 var moon_group: Node3D = null
 var world_env: Environment = null
 var is_day: bool = false
+var fill_light: DirectionalLight3D = null
+var base_sky_material: Material = null   # il panorama (o il cielo di riserva) della radura
+var autumn_sky: ProceduralSkyMaterial = null
+var zone: String = "radura"              # "radura" o "autunno" (autumn.gd la cambia all'arco)
 
 
 func build() -> void:
@@ -86,6 +90,16 @@ func _build_environment_and_lights() -> void:
 		fallback_sky.set_shader_parameter("moon_dir", Vector3(0.0, 0.24, -0.97))
 		sky.sky_material = fallback_sky
 	env.sky = sky
+	base_sky_material = sky.sky_material
+	# il tramonto del Bosco delle Foglie: viola in alto, pesca e arancio sull'orizzonte
+	autumn_sky = ProceduralSkyMaterial.new()
+	autumn_sky.sky_top_color = Color(0.30, 0.31, 0.60)
+	autumn_sky.sky_horizon_color = Color(1.0, 0.60, 0.40)
+	autumn_sky.sky_curve = 0.12
+	autumn_sky.ground_bottom_color = Color(0.22, 0.13, 0.12)
+	autumn_sky.ground_horizon_color = Color(0.92, 0.55, 0.38)
+	autumn_sky.sun_angle_max = 18.0
+	autumn_sky.sun_curve = 0.08
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.55, 0.72, 0.68)
@@ -113,10 +127,11 @@ func _build_environment_and_lights() -> void:
 	add_child(moon_light)
 
 	# Soft portrait key fill from front-3/4 so Vespera reads clearly
-	var fill_light := DirectionalLight3D.new()
+	fill_light = DirectionalLight3D.new()
 	fill_light.light_color = Color(1.0, 0.95, 0.91)
 	fill_light.light_energy = 0.85
 	fill_light.rotation_degrees = Vector3(-36.0, 26.0, 0.0)
+	fill_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY   # nel cielo del tramonto c'è un sole solo
 	add_child(fill_light)
 
 
@@ -191,18 +206,55 @@ func _build_moon() -> void:
 
 
 func toggle_day_night() -> void:
-	if sky_mat == null or day_sky_tex == null or night_sky_tex == null:
+	if zone == "radura" and (sky_mat == null or day_sky_tex == null or night_sky_tex == null):
 		return
 	is_day = not is_day
-	sky_mat.panorama = day_sky_tex if is_day else night_sky_tex
-	sky_mat.energy_multiplier = 1.0 if is_day else 0.90
+	_apply_look()
+
+
+# Cambia zona (autumn.gd, al passaggio dell'arco): cielo, luci e nebbia seguono
+func set_zone(next: String) -> void:
+	zone = next
+	_apply_look()
+
+
+func _apply_look() -> void:
+	var autumn := zone == "autunno"
+	var sunset := autumn and is_day
+	world_env.sky.sky_material = autumn_sky if sunset else base_sky_material
+	if sky_mat and day_sky_tex and night_sky_tex:
+		sky_mat.panorama = day_sky_tex if is_day else night_sky_tex
+		sky_mat.energy_multiplier = 1.0 if is_day else 0.90
 	if moon_group:
 		moon_group.visible = not is_day
-	if moon_light:
-		moon_light.light_color = Color(1.0, 0.96, 0.88) if is_day else Color(0.84, 0.91, 1.0)
-		moon_light.light_energy = 1.75 if is_day else 1.45
-	if world_env:
-		world_env.ambient_light_color = Color(0.75, 0.82, 0.88) if is_day else Color(0.55, 0.72, 0.68)
-		world_env.ambient_light_energy = 0.72 if is_day else 0.55
-		world_env.fog_light_color = Color(0.52, 0.66, 0.78) if is_day else Color(0.09, 0.20, 0.22)
-		world_env.fog_density = 0.008 if is_day else 0.016
+		moon_group.position = Vector3(400.0 if autumn else 0.0, 24.0, -96.0)
+	if sunset:
+		# sole basso a nord-ovest: ombre lunghe e controluce dorato
+		moon_light.light_color = Color(1.0, 0.66, 0.38)
+		moon_light.light_energy = 1.7
+		moon_light.rotation_degrees = Vector3(-13.0, 210.0, 0.0)
+		fill_light.light_color = Color(1.0, 0.78, 0.62)
+		fill_light.light_energy = 0.6
+		world_env.ambient_light_color = Color(1.0, 0.74, 0.56)
+		world_env.ambient_light_energy = 0.62
+		world_env.fog_light_color = Color(0.92, 0.58, 0.40)
+		world_env.fog_density = 0.0075
+		return
+	moon_light.rotation_degrees = Vector3(-24.0, 180.0, 0.0)
+	fill_light.light_color = Color(1.0, 0.95, 0.91)
+	fill_light.light_energy = 0.85
+	if autumn:
+		# notte d'autunno: luna viola, nebbia color prugna, le zucche fanno il resto
+		moon_light.light_color = Color(0.74, 0.70, 1.0)
+		moon_light.light_energy = 1.0
+		world_env.ambient_light_color = Color(0.52, 0.46, 0.66)
+		world_env.ambient_light_energy = 0.4
+		world_env.fog_light_color = Color(0.14, 0.09, 0.16)
+		world_env.fog_density = 0.018
+		return
+	moon_light.light_color = Color(1.0, 0.96, 0.88) if is_day else Color(0.84, 0.91, 1.0)
+	moon_light.light_energy = 1.75 if is_day else 1.45
+	world_env.ambient_light_color = Color(0.75, 0.82, 0.88) if is_day else Color(0.55, 0.72, 0.68)
+	world_env.ambient_light_energy = 0.72 if is_day else 0.55
+	world_env.fog_light_color = Color(0.52, 0.66, 0.78) if is_day else Color(0.09, 0.20, 0.22)
+	world_env.fog_density = 0.008 if is_day else 0.016
